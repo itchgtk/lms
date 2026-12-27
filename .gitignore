@@ -1,0 +1,26 @@
+# Зависимости
+node_modules/
+test/test-results*/
+recordings/*.webm
+data/
+.env
+.env.local
+
+# Системные файлы
+.DS_Store
+Thumbs.db
+
+# Сгенерированная документация
+/docs/
+
+# Покрытие тестов
+coverage/
+
+# Логи
+*.log
+logs/
+
+# Разное
+/.qwen/
+/.gigacode_vsc/agent-manager.json
+/package-lock.json

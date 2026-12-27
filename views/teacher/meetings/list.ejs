@@ -1,0 +1,85 @@
+<%- include('../../layout/header', { title: 'Видеовстречи' }) %>
+<div class="content-wrapper">
+  <%- include('../../shared/page-top', {
+    title: 'Видеовстречи',
+    actions: [{ href: '/meetings/new', label: 'Создать встречу', class: 'btn-primary' }]
+  }) %>
+  <%- include('../../shared/ui/info-box', { type: 'blue', how: true }) %>
+
+  <% if (conferences.length === 0) { %>
+    <section class="card">
+      <div class="empty-state">
+        <p>У вас пока нет видеовстреч.</p>
+        <a href="/meetings/new" class="btn btn-primary mt-md">Создать первую встречу</a>
+      </div>
+    </section>
+  <% } else { %>
+    <% conferences.forEach((c) => { %>
+      <section class="card">
+        <div class="meeting-detail">
+          <h2 class="meeting-title">
+            <% if (c.broadcast_enabled) { %>📡 <% } %><%= c.title %>
+          </h2>
+
+          <div class="meeting-info">
+            <div class="meeting-info-row">
+              <span class="meeting-info-label">Организатор:</span>
+              <span class="meeting-info-value"><%= c.teacher_display_name %></span>
+            </div>
+            <% if (c.subject_title) { %>
+              <div class="meeting-info-row">
+                <span class="meeting-info-label">Предмет:</span>
+                <span class="meeting-info-value"><%= c.subject_title %></span>
+              </div>
+            <% } %>
+            <% if (c.group_name) { %>
+              <div class="meeting-info-row">
+                <span class="meeting-info-label">Группа:</span>
+                <span class="meeting-info-value"><%= c.group_name %></span>
+              </div>
+            <% } %>
+            <div class="meeting-info-row">
+              <span class="meeting-info-label">Создана:</span>
+              <span class="meeting-info-value"><%= c.created_at_local %></span>
+            </div>
+          </div>
+
+          <% if (c.broadcast_enabled) { %>
+            <div class="info-box info-box-blue mt-2">
+              <strong>Трансляция</strong> — ссылка для просмотра доступна ниже.
+            </div>
+          <% } %>
+
+          <div class="meeting-links">
+            <div class="link-row">
+              <span class="link-label">Ссылка на встречу:</span>
+              <a href="<%= c.join_url %>" class="link-url" target="_blank" rel="noopener noreferrer">
+                <%= c.join_url %>
+              </a>
+              <button class="btn btn-ghost btn-sm copy-btn" data-copy="<%= c.join_url %>">Копировать</button>
+            </div>
+
+            <% if (c.broadcast_enabled && c.live_stream_watch_url) { %>
+              <div class="link-row">
+                <span class="link-label">Смотреть трансляцию:</span>
+                <a href="<%= c.live_stream_watch_url %>" class="link-url" target="_blank" rel="noopener noreferrer">
+                  <%= c.live_stream_watch_url %>
+                </a>
+                <button class="btn btn-ghost btn-sm copy-btn" data-copy="<%= c.live_stream_watch_url %>">Копировать</button>
+              </div>
+            <% } %>
+          </div>
+
+          <div class="meeting-actions mt-3">
+            <form method="POST" action="/meetings/<%= c.id %>/cancel" class="inline-form"
+                  data-confirm="Отменить встречу?">
+              <button type="submit" class="btn btn-danger btn-sm">Отменить встречу</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    <% }); %>
+  <% } %>
+</div>
+<script src="/js/meetings-copy.js" defer></script>
+<%- include('../../layout/footer') %>

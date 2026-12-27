@@ -1,0 +1,157 @@
+<%- include('../../layout/header', {
+  title: 'Создать встречу',
+  headExtra: '<link rel="stylesheet" href="/css/meeting-form.css">',
+  actions: [{ href: '/meetings', label: 'Список встреч', class: 'btn-secondary' }]
+}) %>
+<div class="content-wrapper">
+  <%- include('../../shared/page-top', {
+    title: 'Создать встречу',
+    actions: [{ href: '/meetings', label: 'Список встреч', class: 'btn-secondary' }]
+  }) %><%- include('../../shared/ui/info-box', { type: 'blue', how: true }) %>
+  <section class="card">
+    <% if (error) { %>
+      <div class="info-box info-box-red" role="alert"><%= error %></div>
+    <% } %>
+
+    <form method="POST" action="/meetings" class="form-stacked" id="meetingForm">
+
+      <!-- Скрытое поле — единственное с name="title" -->
+      <input type="hidden" id="titleHidden" name="title" value="<%= subjectTitle || '' %>">
+
+      <!-- Переключатель режима -->
+      <div class="meeting-mode-selector" role="radiogroup" aria-label="Режим встречи">
+        <div class="meeting-mode-option">
+          <input type="radio" name="mode" id="modeGroup" value="group"
+            <%= selectedMode === 'group' ? 'checked' : '' %> data-mode="group">
+          <label for="modeGroup" class="meeting-mode-label">
+            <span class="meeting-mode-text">Для группы</span>
+            <span class="meeting-mode-hint">Привязка к группе</span>
+          </label>
+        </div>
+        <div class="meeting-mode-option">
+          <input type="radio" name="mode" id="modeAll" value="all"
+            <%= selectedMode === 'all' ? 'checked' : '' %> data-mode="all">
+          <label for="modeAll" class="meeting-mode-label">
+            <span class="meeting-mode-text">Для всех</span>
+            <span class="meeting-mode-hint">Без привязки</span>
+          </label>
+        </div>
+        <div class="meeting-mode-option">
+          <input type="radio" name="mode" id="modeBroadcast" value="broadcast"
+            <%= selectedMode === 'broadcast' ? 'checked' : '' %> data-mode="broadcast">
+          <label for="modeBroadcast" class="meeting-mode-label">
+            <span class="meeting-mode-text">Трансляция</span>
+            <span class="meeting-mode-hint">Для всех, без видео</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Подсказка если режим не выбран -->
+      <div class="empty-state mt-2" id="noModeHint">
+        <p>Выберите режим создания встречи</p>
+      </div>
+
+      <!-- Режим: для предмета -->
+      <div class="meeting-fields" id="fieldsGroup">
+        <div class="form-group">
+          <label for="subject_id" class="form-label">Предмет <span style="color:var(--error)">*</span></label>
+          <select id="subject_id" name="subject_id" class="form-input">
+            <option value="">— Выберите предмет —</option>
+            <% subjects.forEach((s) => { %>
+              <option value="<%= s.id %>"><%= s.title %></option>
+            <% }); %>
+          </select>
+          <span class="form-hint">Выберите предмет, к которому привязана встреча.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="titleGroup" class="form-label">Название встречи</label>
+          <input type="text" id="titleGroup" class="form-input"
+                value="<%= subjectTitle || '' %>"
+                placeholder="Например: Линейная алгебра"
+                maxlength="200">
+          <span class="form-hint">Можно выбрать из списка или ввести вручную.</span>
+        </div>
+      </div>
+
+      <!-- Режим: для всех групп -->
+      <div class="meeting-fields" id="fieldsAll">
+        <div class="form-group">
+          <label for="group_id" class="form-label">Группа <span style="color:var(--error)">*</span></label>
+          <select id="group_id" name="group_id" class="form-input">
+            <option value="">— Выберите группу —</option>
+            <% groups.forEach((g) => { %>
+              <option value="<%= g.id %>"><%= g.name %></option>
+            <% }); %>
+          </select>
+          <span class="form-hint">Встреча будет доступна для всех студентов выбранной группы.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="titleAll" class="form-label">Название встречи</label>
+          <input type="text" id="titleAll" class="form-input"
+                value="<%= subjectTitle || '' %>"
+                placeholder="Например: Общее собрание"
+                maxlength="200">
+          <span class="form-hint">Введите название вручную. Максимум 200 символов.</span>
+        </div>
+      </div>
+
+      <!-- Режим: трансляция -->
+      <div class="meeting-fields" id="fieldsBroadcast">
+        <div class="form-group">
+          <label for="titleBroadcast" class="form-label">Название трансляции</label>
+          <input type="text" id="titleBroadcast" class="form-input"
+                value="<%= broadcastDefaultTitle || '' %>"
+                placeholder="<%= broadcastDefaultTitlePlaceholder || 'Например: Лекция по математике' %>"
+                maxlength="200">
+          <span class="form-hint">Введите название трансляции. Максимум 200 символов.</span>
+        </div>
+      </div>
+
+      <!-- Настройки конференции -->
+      <div class="form-group" id="settingsSection" style="display:none;">
+        <details class="settings-collapse">
+          <summary class="settings-collapse-summary">
+            <span>Настройки конференции</span>
+          </summary>
+          <div class="settings-collapse-body">
+            <fieldset class="form-fieldset">
+              <div class="form-grid">
+                <label class="form-label">Комната ожидания</label>
+                <div class="field">
+                  <select name="waiting_room_level" class="form-input">
+                    <% ['PUBLIC', 'ORGANIZATION', 'ADMINS'].forEach((v) => { %>
+                      <option value="<%= v %>" <%= (waitingRoomLevel || 'PUBLIC') === v ? 'selected' : '' %>><%= v %></option>
+                    <% }); %>
+                  </select>
+                  <span class="form-hint">PUBLIC — все сразу; ORGANIZATION — сотрудники; ADMINS — только админы</span>
+                </div>
+              </div>
+              <label for="s-telemost-cohosts" class="form-label">Email-адреса соадминистраторов</label>
+              <div class="field">
+                <textarea id="s-telemost-cohosts" name="telemostCohosts" rows="4"
+                  placeholder="admin@example.com&#10;zavuch@example.com"
+                  class="form-input"><%
+                    const cohosts = Array.isArray(teacherCohosts)
+                      ? teacherCohosts.filter(Boolean).join('\n') : '';
+                  %><%= cohosts %></textarea>
+                <div class="hint">
+                  Email-адреса соадминистраторов, по одному на строку. Только валидные email будут сохранены.<br>
+                  Кохосты получают права модератора при создании конференции.
+                </div>
+              </div>
+            </fieldset>
+          </div>
+        </details>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Создать встречу</button>
+        <a href="/meetings" class="btn btn-ghost">Отмена</a>
+      </div>
+    </form>
+  </section>
+</div>
+<script src="/js/meeting-form.js" defer></script>
+<%- include('../../layout/footer') %>

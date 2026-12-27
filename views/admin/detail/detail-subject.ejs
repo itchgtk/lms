@@ -1,0 +1,122 @@
+<%- include('../../layout/header', { title }) %>
+<div class="content-wrapper">
+  <%- include('../../shared/page-top', {
+    title: subject.title,
+    subtitle: 'Предмет #' + subject.id,
+    back: { href: '/admin/subjects', label: '← Назад к предметам' },
+    actions: [
+      { href: '/admin/trash', label: 'Корзина', class: 'btn-ghost btn-sm' },
+      { href: '/admin', label: '← В админку' }
+    ]
+  }) %>
+
+  <%# Сводка %>
+  <section class="card">
+    <div class="card-header"><h2>Сводка</h2></div>
+    <div class="info-list">
+      <div><strong>Преподаватель</strong><span><%= subject.teacher_name %></span></div>
+      <div><strong>Тем</strong><span><%= subject.topics_count %></span></div>
+      <div><strong>Заданий</strong><span><%= subject.assignments_count %></span></div>
+      <div><strong>Групп</strong><span><%= subject.groups_count %></span></div>
+    </div>
+  </section>
+
+  <%# Темы предмета %>
+  <section class="card">
+    <div class="card-header"><h2>Темы (<%= topics.length %>)</h2></div>
+    <form method="GET" action="/admin/subjects/<%= subject.id %>" class="inline-add-form">
+      <input type="search" name="q" value="<%= tQ %>" placeholder="Поиск по названию темы"
+        maxlength="100" class="search-input-260">
+      <button type="submit" class="btn btn-primary btn-sm">Найти</button>
+      <% if (tQ) { %>
+        <a href="/admin/subjects/<%= subject.id %>" class="btn btn-ghost btn-sm">Сбросить</a>
+      <% } %>
+    </form>
+
+    <% if (topics.length === 0) { %>
+      <%- include('../../shared/ui/empty-state', {
+        primary: tQ ? 'Ничего не найдено.' : 'В предмете пока нет тем.',
+        action: tQ ? { href: '/admin/subjects/' + subject.id, label: 'Сбросить поиск' } : null,
+        wrapper: false
+      }) %>
+    <% } else { %>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="th-50">ID</th>
+              <th>Название</th>
+              <th class="th-120">Задание</th>
+              <th class="th-80">Статус</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% topics.forEach((t) => { %>
+              <tr>
+                <td><%= t.id %></td>
+                <td><a href="/admin/topics"><%= t.title %></a></td>
+                <td><%= t.assignment_title || '—' %></td>
+                <td>
+                  <span class="status-badge <%= t.status === 'published' ? 'status-success' : t.status === 'finished' ? 'status-muted' : 'status-warning' %>">
+                    <%= t.status === 'published' ? 'опубликована' : t.status === 'finished' ? 'завершена' : 'черновик' %>
+                  </span>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+      <%- include('../../shared/ui/paginator', {
+        page: tPage, pages: tPages, total: tTotal,
+        urlFn: (p) => {
+          const parts = ['/admin/subjects/' + subject.id];
+          const params = [];
+          if (tQ) params.push('q=' + encodeURIComponent(tQ));
+          if (p > 1) params.push('page=' + p);
+          if (params.length) parts.push(params.join('&'));
+          return parts.join('?');
+        }
+      }) %>
+    <% } %>
+  </section>
+
+  <%# Группы предмета %>
+  <section class="card">
+    <div class="card-header"><h2>Группы (<%= groups.length %>)</h2></div>
+
+    <% if (groups.length === 0) { %>
+      <%- include('../../shared/ui/empty-state', {
+        primary: 'К предмету не привязаны группы.',
+        wrapper: false
+      }) %>
+    <% } else { %>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="th-50">ID</th>
+              <th>Название</th>
+              <th class="th-80">Студентов</th>
+              <th class="th-100">Статус</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% groups.forEach((g) => { %>
+              <tr>
+                <td><%= g.id %></td>
+                <td><a href="/admin/groups/<%= g.id %>"><%= g.name %></a></td>
+                <td><%= g.students_count %></td>
+                <td>
+                  <span class="status-badge <%= g.status === 'active' ? 'status-success' : 'status-muted' %>">
+                    <%= g.status === 'active' ? 'активна' : 'завершена' %>
+                  </span>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+</div>
+<%- include('../../layout/footer') %>

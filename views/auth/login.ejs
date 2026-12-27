@@ -1,0 +1,212 @@
+﻿<%- include('../layout/header', { title: 'Вход' }) %>
+<%
+  const dUsers = Array.isArray(demoUsers) ? demoUsers : [];
+  const dTeachers = dUsers.filter((u) => u.role === 'teacher');
+  const dStudents = dUsers.filter((u) => u.role === 'student');
+%>
+<div class="content-wrapper narrow">
+  <div class="top-bar">
+    <h1 class="top-bar-title">Вход в систему</h1>
+  </div>
+  <% if (demoMode && dUsers.length > 0) { %>
+    <section class="card demo-card">
+      <div class="card-header"><h2>🎭 Демонстрационный режим</h2></div>
+      <div class="info-box info-box-yellow">
+        Включён режим демонстрации. Кнопки ниже пускают без пароля.
+        Пароль у всех — <code>Demo2026!</code>, если понадобится войти вручную.
+      </div>
+      <div class="card-header"><h3>Преподаватели (<%= dTeachers.length %>)</h3></div>
+      <div class="demo-logins">
+        <% dTeachers.forEach((u) => { %>
+          <form action="/demo/login/teacher/<%= encodeURIComponent(u.login) %>"
+                method="POST" class="demo-login-form">
+            <button type="submit" class="demo-login-btn demo-login-teacher">
+              <div class="demo-login-role">Преподаватель</div>
+              <div class="demo-login-name">
+                <%= u.last_name %> <%= u.first_name %> <%= u.middle_name %>
+              </div>
+              <div class="demo-login-meta">
+                Логин: <code><%= u.login %></code>
+                <% if (u.subject) { %> · <%= u.subject.title.replace('[Демо] ', '') %><% } %>
+              </div>
+            </button>
+          </form>
+        <% }); %>
+      </div>
+      <div class="card-header"><h3>Студенты (<%= dStudents.length %>)</h3></div>
+      <div class="demo-logins">
+        <% dStudents.forEach((u) => { %>
+          <form action="/demo/login/student/<%= encodeURIComponent(u.login) %>"
+                method="POST" class="demo-login-form">
+            <button type="submit" class="demo-login-btn demo-login-student">
+              <div class="demo-login-role">Студент</div>
+              <div class="demo-login-name">
+                <%= u.last_name %> <%= u.first_name %> <%= u.middle_name %>
+              </div>
+              <div class="demo-login-meta">
+                Логин: <code><%= u.login %></code> · Группа: <%= u.group %>
+              </div>
+            </button>
+          </form>
+        <% }); %>
+      </div>
+      <div class="card-header"><h3>Администратор</h3></div>
+      <div class="demo-logins">
+        <form action="/demo/login-admin" method="POST" class="demo-login-form">
+          <button type="submit" class="demo-login-btn demo-login-admin">
+            <div class="demo-login-role">Администратор</div>
+            <div class="demo-login-name">Войти без пароля</div>
+            <div class="demo-login-meta">Полный доступ к системе</div>
+          </button>
+        </form>
+      </div>
+    </section>
+  <% } %>
+  <section class="card">
+    <% if (error) { %>
+      <div class="info-box info-box-red" role="alert"><%= error %></div>
+    <% } %>
+    <div class="tabs" id="roleTabs">
+      <button type="button" class="tab <%= tab === 'student' ? 'active' : '' %>">Студент</button>
+      <button type="button" class="tab <%= tab === 'teacher' ? 'active' : '' %>">Преподаватель</button>
+    </div>
+    <div class="form-section <%= tab === 'student' ? 'active' : '' %>" id="pane-student">
+      <div class="tabs" id="modeTabs">
+        <button type="button" class="tab <%= mode === 'login' ? 'active' : '' %>">Вход</button>
+        <% if (registrationEnabled) { %>
+          <button type="button" class="tab <%= mode === 'register' ? 'active' : '' %>">Регистрация</button>
+        <% } %>
+      </div>
+      <form action="/login/student" method="POST"
+        class="form-section <%= mode === 'login' ? 'active' : '' %>" id="form-login">
+        <div class="form-grid">
+          <label for="s-login-login" class="form-label">Логин</label>
+          <div class="field">
+            <input type="text" id="s-login-login" name="login" required maxlength="200"
+              value="<%= form?.login || '' %>" autocomplete="username"
+              placeholder="<%= studentLoginType === 'email' ? 'student@example.com' : 'Номер студенческого' %>">
+            <div class="hint">
+              <%= studentLoginType === 'email' ? 'Email, указанный при регистрации.' : 'Номер студенческого билета.' %>
+            </div>
+          </div>
+          <label for="s-login-pass" class="form-label">Пароль</label>
+          <div class="field">
+            <input type="password" id="s-login-pass" name="password" required maxlength="200"
+              autocomplete="current-password" placeholder="Пароль">
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn btn-success">Войти</button>
+          </div>
+        </div>
+      </form>
+      <% if (registrationEnabled) { %>
+        <form action="/register/student" method="POST"
+          class="form-section <%= mode === 'register' ? 'active' : '' %>" id="form-register">
+          <% if (success) { %>
+            <div class="info-box info-box-green"><%= success %></div>
+          <% } %>
+          <% if (registrationNeedsApproval) { %>
+            <div class="info-box info-box-blue">
+              Заполните форму ниже. После отправки заявка попадёт к преподавателю на одобрение.
+              После подтверждения вы сможете войти в систему.
+            </div>
+          <% } else { %>
+            <div class="info-box info-box-blue">
+              После регистрации вы попадёте на главную страницу. Учётная запись создаётся автоматически —
+              преподаватель уже добавил вас в систему. Если данные не совпадают, обратитесь к преподавателю за кодом активации.
+            </div>
+          <% } %>
+          <div class="form-grid">
+            <label for="s-reg-login" class="form-label">Логин <span class="required">*</span></label>
+            <div class="field">
+              <input type="text" id="s-reg-login" name="login" required maxlength="200"
+                value="<%= form?.login || '' %>" autocomplete="username"
+                placeholder="<%= studentLoginType === 'email' ? 'student@example.com' : 'Номер студенческого' %>">
+            </div>
+            <label for="s-reg-last" class="form-label">Фамилия <span class="required">*</span></label>
+            <div class="field">
+              <input type="text" id="s-reg-last" name="last_name" required maxlength="100"
+                value="<%= form?.last_name || '' %>" placeholder="Иванов">
+            </div>
+            <label for="s-reg-first" class="form-label">Имя <span class="required">*</span></label>
+            <div class="field">
+              <input type="text" id="s-reg-first" name="first_name" required maxlength="100"
+                value="<%= form?.first_name || '' %>" placeholder="Иван">
+            </div>
+            <label for="s-reg-middle" class="form-label">Отчество</label>
+            <div class="field">
+              <input type="text" id="s-reg-middle" name="middle_name" maxlength="100"
+                value="<%= form?.middle_name || '' %>" placeholder="Иванович">
+            </div>
+            <label for="s-reg-group" class="form-label">Группа <span class="required">*</span></label>
+            <div class="field">
+              <select id="s-reg-group" name="group_id" required>
+                <option value="">Выберите группу</option>
+                <% groups.forEach((g) => { %>
+                  <option value="<%= g.id %>" <%= String(form?.group_id) === String(g.id) ? 'selected' : '' %>><%= g.name %></option>
+                <% }); %>
+              </select>
+            </div>
+            <% if (!registrationNeedsApproval) { %>
+              <label for="s-reg-activation" class="form-label">Код активации <span class="required">*</span></label>
+              <div class="field">
+                <input type="text" id="s-reg-activation" name="activation_code" required
+                  maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
+                  value="<%= form?.activation_code || '' %>" placeholder="Введите 6-значный код">
+                <div class="hint">Код активации выдаёт преподаватель вашей группы.</div>
+              </div>
+            <% } %>
+            <label for="s-reg-pass" class="form-label">Пароль <span class="required">*</span></label>
+            <div class="field">
+              <input type="password" id="s-reg-pass" name="password" required
+                minlength="<%= passwordRequirements[0]?.text.match(/\d+/)?.[0] || 8 %>"
+                maxlength="200" autocomplete="new-password" placeholder="Пароль">
+              <div class="hint">
+                <div>Требования к паролю:</div>
+                <ul class="hint-list">
+                  <% passwordRequirements.forEach((r) => { %><li><%= r.text %></li><% }); %>
+                </ul>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="submit" class="btn btn-success">Зарегистрироваться</button>
+            </div>
+          </div>
+        </form>
+      <% } %>
+    </div>
+    <div class="form-section <%= tab === 'teacher' ? 'active' : '' %>" id="pane-teacher">
+      <% if (yandexOAuthEnabled) { %>
+        <a href="/auth/yandex/start" class="btn-yandex">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 24C18.6274 24 24 18.6274 24 12C24 5.37258 18.6274 0 12 0C5.37258 0 0 5.37258 0 12C0 18.6274 5.37258 24 12 24Z" fill="#FC3F1D"/>
+            <path d="M15.3187 16.3994H13.1363C12.7556 16.3994 12.5328 16.1467 12.5328 15.5942V8.0095H10.3931V15.5942C10.3931 16.9215 9.44236 17.6459 8.11504 17.6459H6.5V19.8987H8.11504C9.64646 19.8987 10.8535 19.3462 11.5779 18.4553V19.5602H13.7363V18.4553C14.4607 19.3462 15.6677 19.8987 17.1991 19.8987H18.8141V17.6459H17.1991C16.2484 17.6459 15.6449 17.2652 15.3187 16.3994Z" fill="white"/>
+          </svg>
+          Войти через Яндекс
+        </a>
+      <% } %>
+      <form action="/login/teacher" method="POST">
+        <div class="form-grid">
+          <label for="t-login-login" class="form-label">Email</label>
+          <div class="field">
+            <input type="email" id="t-login-login" name="login" required maxlength="200"
+              value="<%= form?.login || '' %>" autocomplete="username"
+              placeholder="teacher@example.com">
+          </div>
+          <label for="t-login-pass" class="form-label">Пароль</label>
+          <div class="field">
+            <input type="password" id="t-login-pass" name="password" required maxlength="200"
+              autocomplete="current-password" placeholder="Пароль">
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn btn-success">Войти</button>
+          </div>
+        </div>
+      </form>
+      <div class="info-box info-box-yellow mt-3">
+        <strong>Нет аккаунта?</strong> Обратитесь к администратору.
+      </div>
+    </div>
+  </section>
+</div>
+<%- include('../layout/footer') %>

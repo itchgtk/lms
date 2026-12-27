@@ -1,0 +1,22 @@
+[Unit]
+Description=LMS - Learning Management System
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=lms
+Group=lms
+WorkingDirectory=/opt/lms
+ExecStart=/usr/bin/node --env-file=/opt/lms/.env /opt/lms/server.js
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+Environment=NODE_ENV=production
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

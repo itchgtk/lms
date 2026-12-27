@@ -1,0 +1,32 @@
+﻿<%- include('../../layout/header', { title: 'Объявления' }) %>
+<div class="content-wrapper">
+  <%- include('../../shared/page-top', {
+    title: 'Объявления'
+  }) %>
+  <%- include('../../shared/ui/info-box', { type: 'blue', how: true }) %>
+  <% if (groups.length === 0) { %>
+    <section class="card">
+      <div class="empty-state">
+        <p>Вы не ведёте ни одной группы.</p>
+        <a href="/groups" class="btn btn-primary mt-md">Перейти к группам</a>
+      </div>
+    </section>
+  <% } else { %>
+    <div class="card-grid">
+      <% groups.forEach((g) => { %>
+        <a href="/g/<%= g.id %>/announcements" class="entity-card">
+          <div class="entity-card-title"><%= g.name %></div>
+          <div class="entity-card-stats">
+            <span>Моих объявлений: <%= g.announcements_count %></span>
+            <%
+              const _s = g.students_count;
+              const _p = plural(_s, 'студент', 'студента', 'студентов');
+            %>
+            <span><%= _s %> <%= _p %></span>
+          </div>
+        </a>
+      <% }); %>
+    </div>
+  <% } %>
+</div>
+<%- include('../../layout/footer') %>

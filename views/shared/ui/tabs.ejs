@@ -1,0 +1,14 @@
+﻿<%
+  const _items = (typeof items !== 'undefined' && Array.isArray(items)) ? items : [];
+%>
+<div class="tabs" data-tabs>
+  <% _items.forEach((it) => { %>
+    <% if (it.href) { %>
+      <a href="<%= it.href %>" class="tab <%= it.active ? 'active' : '' %>"><%= it.label %></a>
+    <% } else if (it.actionKey) { %>
+      <button type="button" class="tab <%= it.active ? 'active' : '' %>" data-action="<%= it.actionKey %>"><%= it.label %></button>
+    <% } else { %>
+      <span class="tab <%= it.active ? 'active' : '' %>"><%= it.label %></span>
+    <% } %>
+  <% }); %>
+</div>

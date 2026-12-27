@@ -1,0 +1,100 @@
+<%- include('../../layout/header', { title }) %>
+<div class="content-wrapper">
+  <%- include('../../shared/page-top', {
+    title: student.name,
+    subtitle: 'Студент #' + student.id,
+    back: { href: '/admin/students', label: '← Назад к студентам' },
+    actions: [
+      { href: '/admin/trash', label: 'Корзина', class: 'btn-ghost btn-sm' },
+      { href: '/admin', label: '← В админку' }
+    ]
+  }) %>
+
+  <%# Сводка %>
+  <section class="card">
+    <div class="card-header"><h2>Сводка</h2></div>
+    <div class="info-list">
+      <div><strong>Группа</strong><span><a href="/admin/groups/<%= student.group_id %>" class="link-button"><%= student.group_name %></a></span></div>
+      <div><strong>Логин</strong><span><%= student.login || '—' %></span></div>
+      <div><strong>Работ</strong><span><%= student.works_count %></span></div>
+      <div><strong>Статус</strong>
+        <span>
+          <span class="status-badge <%= student.status === 'active' ? 'status-success' : student.status === 'finished' ? 'status-muted' : 'status-danger' %>">
+            <%= student.status === 'active' ? 'активен' : student.status === 'finished' ? 'завершён' : 'отклонён' %>
+          </span>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <%# Работы студента %>
+  <section class="card">
+    <div class="card-header"><h2>Работы (<%= works.length %>)</h2></div>
+    <form method="GET" action="/admin/students/<%= student.id %>" class="inline-add-form">
+      <input type="search" name="q" value="<%= q %>" placeholder="Поиск по теме или комментарию"
+        maxlength="100" class="search-input-260">
+      <select name="status">
+        <option value="" <%= !status ? 'selected' : '' %>>Все</option>
+        <option value="pending" <%= status === 'pending' ? 'selected' : '' %>>На проверке</option>
+        <option value="accepted" <%= status === 'accepted' ? 'selected' : '' %>>Принятые</option>
+        <option value="rejected" <%= status === 'rejected' ? 'selected' : '' %>>Отклонённые</option>
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Найти</button>
+      <% if (q || status) { %>
+        <a href="/admin/students/<%= student.id %>" class="btn btn-ghost btn-sm">Сбросить</a>
+      <% } %>
+    </form>
+
+    <% if (works.length === 0) { %>
+      <%- include('../../shared/ui/empty-state', {
+        primary: (q || status) ? 'Ничего не найдено.' : 'У студента пока нет работ.',
+        action: (q || status) ? { href: '/admin/students/' + student.id, label: 'Сбросить фильтры' } : null,
+        wrapper: false
+      }) %>
+    <% } else { %>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="th-50">ID</th>
+              <th>Задание</th>
+              <th class="th-120">Предмет</th>
+              <th class="th-120">Преподаватель</th>
+              <th class="th-100">Статус</th>
+              <th class="th-120">Загружена</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% works.forEach((w) => { %>
+              <tr>
+                <td><%= w.id %></td>
+                <td><a href="/admin/works/<%= w.id %>"><%= w.assignment_title %></a></td>
+                <td><%= w.subject_title %></td>
+                <td><%= w.teacher_name %></td>
+                <td>
+                  <span class="status-badge <%= w.status === 'accepted' ? 'status-success' : w.status === 'rejected' ? 'status-danger' : 'status-warning' %>">
+                    <%= w.status === 'accepted' ? 'принята' : w.status === 'rejected' ? 'отклонена' : 'на проверке' %>
+                  </span>
+                </td>
+                <td class="cell-secondary text-nowrap"><%= w.uploaded_at ? w.uploaded_at.slice(0, 10) : '—' %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+      <%- include('../../shared/ui/paginator', {
+        page, pages, total,
+        urlFn: (p) => {
+          const parts = ['/admin/students/' + student.id];
+          const params = [];
+          if (q) params.push('q=' + encodeURIComponent(q));
+          if (status) params.push('status=' + encodeURIComponent(status));
+          if (p > 1) params.push('page=' + p);
+          if (params.length) parts.push(params.join('&'));
+          return parts.join('?');
+        }
+      }) %>
+    <% } %>
+  </section>
+</div>
+<%- include('../../layout/footer') %>

@@ -1,0 +1,275 @@
+<%
+var _flashes = pageTop.flashes || [];
+var showError = typeof error !== 'undefined' && error;
+
+function formatFileSize(bytes) {
+  if (!bytes || bytes === 0) return '0 Б';
+  var k = 1024;
+  var sizes = ['Б', 'КБ', 'МБ', 'ГБ'];
+  var i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+}
+
+function getFolderFiles(folderId) {
+  var result = [];
+  for (var i = 0; i < files.length; i++) {
+    if (files[i].folder_id === folderId) result.push(files[i]);
+  }
+  return result;
+}
+
+var filesWithoutFolder = [];
+for (var i = 0; i < files.length; i++) {
+  if (!files[i].folder_id) filesWithoutFolder.push(files[i]);
+}
+
+// Все файлы без папки — показываем внутри системной папки «По умолчанию»
+var defaultFolder = null;
+for (var i = 0; i < folders.length; i++) {
+  if (folders[i].is_system) {
+    defaultFolder = folders[i];
+    break;
+  }
+}
+if (defaultFolder && filesWithoutFolder.length > 0) {
+  defaultFolder._extraFiles = filesWithoutFolder;
+}
+
+// ── Статистика файлов ──────────────────────────────────────
+var totalFiles = files.length;
+var totalSize = 0;
+for (var i = 0; i < files.length; i++) {
+  totalSize += Number(files[i].filesize) || 0;
+}
+%>
+
+<%- include(includePrefix + 'page-top', pageTop) %>
+
+<%- tabs %>
+
+<% if (showInfoBox) { %>
+<%- include(includePrefix + 'ui/info-box', { type: 'blue', how: true }) %>
+<% } %>
+
+<% if (totalFiles > 0) { %>
+<section class="card">
+  <div class="card-header storage-header">
+    <h2>Хранилище</h2>
+    <div class="storage-stats-spacer">
+      <div class="files-stats">
+        <span class="files-stats-value"><%= totalFiles %></span>
+        <span class="files-stats-label">файлов</span>
+        <span class="files-stats-divider">·</span>
+        <span class="files-stats-value"><%= formatFileSize(totalSize) %></span>
+        <span class="files-stats-label">размер</span>
+      </div>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<% if (files.length > 0 || folders.length > 0) { %>
+<section class="card">
+  <div class="file-upload-area">
+    <form method="POST" action="<%= basePath %>" enctype="multipart/form-data" class="upload-form">
+      <input type="file" id="<%= inputId %>" name="files" multiple hidden>
+      <select name="folder_id" class="select-sm upload-folder-select" id="<%= inputId %>-select">
+        <option value="default"><%= defaultFolderName %></option>
+        <% for (var fu = 0; fu < folders.length; fu++) { var fld = folders[fu];
+          if (fld.is_system) continue;
+        %>
+        <option value="<%= fld.id %>"><%= fld.name %></option>
+        <% } %>
+      </select>
+      <button type="button" id="<%= btnId %>" class="btn btn-primary btn-sm">Загрузить файл</button>
+    </form>
+    <% if (uploadLimits) { %>
+    <div class="upload-limits mt-sm">
+      <div class="upload-limits-title">Ограничения при загрузке:</div>
+      <ul class="upload-limits-list">
+        <% if (uploadLimits.maxSizeMb) { %>
+        <li>Макс. размер файла: <strong><%= uploadLimits.maxSizeMb %> МБ</strong></li>
+        <% } %>
+        <% if (uploadLimits.maxFiles) { %>
+        <li>Макс. файлов за раз: <strong><%= uploadLimits.maxFiles %></strong></li>
+        <% } %>
+        <% if (uploadLimits.extensions && uploadLimits.extensions.length > 0) { %>
+        <li>
+          Разрешённые форматы:
+          <span class="upload-limits-exts">
+            <% for (var ue = 0; ue < uploadLimits.extensions.length; ue++) { var ext = uploadLimits.extensions[ue]; %>
+            <span class="upload-limits-ext-badge"><%= ext %></span>
+            <% } %>
+          </span>
+        </li>
+        <% } %>
+      </ul>
+    </div>
+    <% } %>
+  </div>
+  <form method="POST" action="<%= basePath %>/folders" class="add-folder-form mt-sm">
+    <input type="text" name="name" placeholder="Имя новой папки..." required maxlength="100"
+           class="search-input-180">
+    <button type="submit" class="btn btn-ghost btn-sm">Создать папку</button>
+  </form>
+</section>
+<% } else { %>
+<section class="card">
+  <div class="file-upload-area">
+    <form method="POST" action="<%= basePath %>" enctype="multipart/form-data" class="upload-form">
+      <input type="file" id="<%= inputId %>" name="files" multiple hidden>
+      <select name="folder_id" class="select-sm upload-folder-select" id="<%= inputId %>-select">
+        <option value="default"><%= defaultFolderName %></option>
+        <% for (var fu = 0; fu < folders.length; fu++) { var fld = folders[fu];
+          if (fld.is_system) continue;
+        %>
+        <option value="<%= fld.id %>"><%= fld.name %></option>
+        <% } %>
+      </select>
+      <button type="button" id="<%= btnId %>" class="btn btn-primary btn-sm">Загрузить файл</button>
+    </form>
+    <% if (uploadLimits) { %>
+    <div class="upload-limits mt-sm">
+      <div class="upload-limits-title">Ограничения при загрузке:</div>
+      <ul class="upload-limits-list">
+        <% if (uploadLimits.maxSizeMb) { %>
+        <li>Макс. размер файла: <strong><%= uploadLimits.maxSizeMb %> МБ</strong></li>
+        <% } %>
+        <% if (uploadLimits.maxFiles) { %>
+        <li>Макс. файлов за раз: <strong><%= uploadLimits.maxFiles %></strong></li>
+        <% } %>
+        <% if (uploadLimits.extensions && uploadLimits.extensions.length > 0) { %>
+        <li>
+          Разрешённые форматы:
+          <span class="upload-limits-exts">
+            <% for (var ue = 0; ue < uploadLimits.extensions.length; ue++) { var ext = uploadLimits.extensions[ue]; %>
+            <span class="upload-limits-ext-badge"><%= ext %></span>
+            <% } %>
+          </span>
+        </li>
+        <% } %>
+      </ul>
+    </div>
+    <% } %>
+  </div>
+</section>
+<% } %>
+
+<% if (folders.length > 0) { %>
+<section class="card">
+
+  <% for (var fi = 0; fi < folders.length; fi++) { var folder = folders[fi];
+    var folderFiles = getFolderFiles(folder.id);
+    var extraFiles = folder._extraFiles || [];
+    var allFiles = folderFiles.concat(extraFiles);
+  %>
+  <div class="folder-section">
+    <div class="folder-header" data-folder-toggle="<%= folder.id %>">
+      <span class="folder-icon">📁</span>
+      <h3><%= folder.name %></h3>
+      <span class="folder-count"><%= allFiles.length %> файлов</span>
+      <span class="folder-chevron">▼</span>
+    </div>
+    <div class="folder-body" data-folder-body="<%= folder.id %>" hidden>
+      <% if (allFiles.length > 0) { %>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="th-40">#</th>
+            <th>Название</th>
+            <th class="th-120 th-center">Размер</th>
+            <th class="th-180 th-center">Загружен</th>
+            <th class="th-240"></th>
+          </tr>
+        </thead>
+        <tbody>
+        <% for (var fi2 = 0; fi2 < allFiles.length; fi2++) { var f2 = allFiles[fi2];
+        %>
+          <tr>
+            <td class="cell-secondary"><%= fi2 + 1 %></td>
+            <td>
+              <a href="<%= downloadUrlBase %>/<%= f2.id %>/download" class="text-inherit">
+                <strong><%= f2.filename %></strong>
+              </a>
+            </td>
+            <td class="td-center cell-secondary"><%= formatFileSize(f2.filesize) %></td>
+            <td class="td-center cell-secondary"><%= formatDate(f2.uploaded_at) %></td>
+            <td>
+              <div class="actions-row">
+                <form method="POST" action="<%= basePath %>/<%= f2.id %>/move" class="inline-form">
+                  <select name="folder_id" class="select-sm">
+                    <option value="default" <%= !f2.folder_id ? 'selected' : '' %>><%= defaultFolderName %></option>
+                    <% for (var fj = 0; fj < folders.length; fj++) { var fld = folders[fj];
+                      if (fld.is_system) continue;
+                    %>
+                    <option value="<%= fld.id %>" <%= f2.folder_id === fld.id ? 'selected' : '' %>><%= fld.name %></option>
+                    <% } %>
+                  </select>
+                  <button type="submit" class="btn btn-ghost btn-sm">→</button>
+                </form>
+                <form method="POST" action="<%= basePath %>/<%= f2.id %>/delete"
+                      class="inline-form"
+                      data-confirm="Удалить файл «<%= f2.filename %>»?">
+                  <button type="submit" class="btn btn-danger-soft btn-sm">Удалить</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <% } %>
+        </tbody>
+      </table>
+      <% } else { %>
+      <div class="empty-state" style="padding: var(--space-4);">
+        <p class="cell-secondary">Папка пуста.</p>
+      </div>
+      <% } %>
+      <div class="folder-actions">
+        <% if (!folder.is_system) { %>
+        <form method="POST" action="<%= basePath %>/folders/<%= folder.id %>/rename" class="inline-form">
+          <input type="text" name="new_name" placeholder="Новое имя..." value="<%= folder.name %>" maxlength="100" class="input-sm">
+          <button type="submit" class="btn btn-ghost btn-sm">Переименовать</button>
+        </form>
+        <form method="POST" action="<%= basePath %>/folders/<%= folder.id %>/delete"
+              class="inline-form"
+              data-confirm="Удалить папку «<%= folder.name %>» и все файлы в ней?">
+          <button type="submit" class="btn btn-danger-soft btn-sm">Удалить папку</button>
+        </form>
+        <% } %>
+      </div>
+    </div>
+  </div>
+  <% } %>
+
+</section>
+<% } else if (files.length === 0) { %>
+<section class="card">
+  <div class="empty-state">
+    <p><%= emptyText %></p>
+    <p class="cell-secondary"><%= emptySubtext %></p>
+  </div>
+</section>
+<% } %>
+</div>
+
+<% if (showError) { %>
+<div id="errorModal" class="modal" hidden>
+  <div class="modal-backdrop" data-close-error></div>
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3>Ошибка</h3>
+      <button type="button" class="modal-close" data-close-error aria-label="Закрыть">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-box info-box-red"><%- error %></div>
+      <div class="actions-row mt-md">
+        <button type="button" class="btn btn-primary" data-close-error>Закрыть</button>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<script src="<%= jsSrc %>" defer></script>
+<% if (showError) { %>
+<script src="/js/error-modal.js" defer></script>
+<% } %>

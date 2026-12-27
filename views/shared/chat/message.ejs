@@ -1,0 +1,69 @@
+﻿<%
+  const isDeleted = !!m.deleted_at;
+  const isOwn = !isDeleted
+    && m.author_id != null
+    && String(m.author_id) === String(viewerId)
+    && m.author_role === viewerRole;
+  const mine = isOwn;
+  const canDelete = !isDeleted
+    && typeof deleteAction !== 'undefined'
+    && !!deleteAction
+    && (mine || (typeof canDeleteAll !== 'undefined' && canDeleteAll));
+  const showFile = !isDeleted && m.storage_key;
+  const fileName = m.original_name || (showFile ? String(m.storage_key).split('/').pop() : '');
+  const isPreviewable = showFile && canPreview(fileName);
+  const fileBase = showFile
+    ? (typeof fileUrl !== 'undefined' && fileUrl
+        ? fileUrl
+        : `/file/chat-file/${encodeURIComponent(String(m.storage_key).split('/').pop())}`)
+    : null;
+  const viewUrl = fileBase ? `${fileBase}?inline=1` : null;
+  const sideClass = isOwn ? 'is-own' : 'is-other';
+%>
+<article class="message <%= sideClass %> <%= isDeleted ? 'message-deleted' : '' %>"
+         data-id="<%= m.id %>">
+  <div class="message-header">
+    <span class="message-sender"><%= m.author_name_snapshot %></span>
+    <div class="actions-row gap-2">
+      <time class="message-time"><%= formatDate(m.created_at, true) %></time>
+      <% if (!isDeleted) { %>
+        <button type="button" class="btn btn-ghost btn-sm"
+                data-reply-to="<%= m.id %>"
+                data-reply-sender="<%= escapeHtml(m.author_name_snapshot) %>"
+                data-reply-text="<%= escapeHtml(String(m.text || '').slice(0, 80)) %>">↩</button>
+      <% } %>
+      <% if (canDelete) { %>
+        <form method="POST" action="<%= deleteAction %>" class="inline-form"
+              data-confirm="Удалить это сообщение?">
+          <button type="submit" class="btn-delete-message" title="Удалить сообщение">×</button>
+        </form>
+      <% } %>
+    </div>
+  </div>
+  <% if (m.reply_to_id) { %>
+    <div class="message-reply">Ответ на сообщение #<%= m.reply_to_id %></div>
+  <% } %>
+  <% if (isDeleted) { %>
+    <div class="message-text message-text-deleted">Сообщение удалено</div>
+  <% } else { %>
+    <% if (m.text) { %>
+      <div class="message-text"><%- renderText(m.text) %></div>
+    <% } %>
+    <% if (showFile) { %>
+      <div class="message-file">
+        <div>Вложение: <strong class="anywhere"><%= fileName %></strong></div>
+        <div class="actions-row mt-1">
+          <% if (isPreviewable) { %>
+            <a href="<%= viewUrl %>"
+               class="btn btn-ghost btn-sm"
+               data-file-preview
+                data-file-name="<%= escapeHtml(fileName) %>"
+               data-view-url="<%= viewUrl %>"
+               data-download-url="<%= fileBase %>">Открыть</a>
+          <% } %>
+          <a href="<%= fileBase %>" class="btn btn-secondary btn-sm">Скачать</a>
+        </div>
+      </div>
+    <% } %>
+  <% } %>
+</article>

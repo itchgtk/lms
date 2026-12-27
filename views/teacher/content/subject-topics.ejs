@@ -1,0 +1,704 @@
+﻿<%- include('../../layout/header', { title: subject.title }) %>
+<%
+var basePath = '/subjects/' + subject.id + '/topics';
+var baseQuery = { topics_q: topicsQ || '', type: typeFilter || '' };
+var typeFilters = [
+  { key: 'all', label: 'Все (' + topicCounts.all + ')' },
+  { key: 'lectures', label: 'Лекции (' + topicCounts.lectures + ')' },
+  { key: 'quizzes', label: 'Тесты (' + topicCounts.quizzes + ')' },
+  { key: 'assignments', label: 'Задания (' + topicCounts.assignments + ')' }
+];
+for (var tfi = 0; tfi < typeFilters.length; tfi++) {
+  typeFilters[tfi].href = buildUrl(basePath, baseQuery, { type: typeFilters[tfi].key === 'all' ? '' : typeFilters[tfi].key });
+  typeFilters[tfi].active = typeFilter === typeFilters[tfi].key;
+}
+var isSubjectActive = subject.status === 'active';
+var quizCount = 0;
+for (var qi = 0; qi < topics.length; qi++) { if (topics[qi].quiz_id) quizCount++; }
+
+// Собираем flash-сообщения
+var _flashes = [];
+if (query.updated) _flashes.push({ type: 'green', text: '<strong>Изменения сохранены.</strong>' });
+if (query.deleted) _flashes.push({ type: 'yellow', text: '<strong>Тема удалена.</strong>' });
+if (query.published) _flashes.push({ type: 'green', text: '<strong>Тема опубликована.</strong> Студенты видят её сейчас.' });
+if (query.saved !== undefined) {
+  var _n = Number(query.saved);
+  if (_n > 0) {
+    _flashes.push({ type: 'green', text: '<strong>Сохранено.</strong> Предмет привязан к <strong>' + _n + '</strong> ' + plural(_n, 'группе', 'группам', 'группам') + '.' });
+  } else {
+    _flashes.push({ type: 'yellow', text: '<strong>Сохранено.</strong> Предмет не привязан ни к одной группе — студенты его не видят.' });
+  }
+}
+if (query.created) {
+  if (attachedCount === 0) {
+    _flashes.push({ type: 'green', text: '<strong>Предмет создан.</strong> Осталось привязать его к группам.' });
+  } else {
+    _flashes.push({ type: 'green', text: '<strong>Предмет создан.</strong> Уже привязан к <strong>' + attachedCount + '</strong> ' + plural(attachedCount, 'группе', 'группам', 'группам') + '.' });
+  }
+}
+if (query.uploaded) _flashes.push({ type: 'green', text: '<strong>Загружено:</strong> ' + query.uploaded + ' ' + plural(Number(query.uploaded), 'файл', 'файла', 'файлов') + '.' });
+if (query.error) _flashes.push({ type: 'red', text: query.error });
+%>
+<div class="content-wrapper">
+
+<%- include('../../shared/page-top', {
+  title: subject.title,
+  subtitle: isSubjectActive ? null : 'закрыт администратором',
+  actions: [
+    { href: `/subjects/${subject.id}/edit`, label: 'Редактировать', class: 'btn-secondary btn-sm' },
+    {
+      label: 'В корзину',
+      class: 'btn-danger-soft btn-sm',
+      form: {
+        action: `/subjects/${subject.id}/delete`,
+        confirm: 'Переместить предмет «' + subject.title + '» в корзину?\nДанные и файлы сохранятся. Восстановить можно в разделе «Корзина».',
+        okText: 'В корзину',
+        okClass: 'warning'
+      }
+    }
+  ],
+  back: { href: '/subjects' },
+  flashes: _flashes
+}) %>
+
+<%- include('../../shared/ui/info-box', { type: 'blue', how: true }) %>
+
+<div class="tabs">
+  <a href="#" class="tab" data-tab="topics">Темы (<%= counts.topics %>)</a>
+  <a href="#" class="tab" data-tab="groups">Группы (<%= counts.groups %>)</a>
+  <a href="#" class="tab" data-tab="assignments">Задания (<%= counts.assignments %>)</a>
+  <a href="#" class="tab" data-tab="documents">Учебные материалы</a>
+</div>
+
+<div class="tab-panels">
+
+<!-- ═══════════ ПАНЕЛЬ: ТЕМЫ ═══════════ -->
+<div class="tab-panel active" data-tab="topics">
+
+<% if (!isSubjectActive) { %>
+  <div class="info-box info-box-yellow" role="status">
+    <strong>Предмет закрыт администратором.</strong> Студенты видят его только для чтения:
+    темы, работы и результаты тестов открываются, но сдавать, писать в чат и проходить
+    тесты нельзя. Чтобы возобновить предмет — обратитесь к администратору.<br>
+    <strong>Отвязать только одну группу</strong> — раздел «Группы», снять галочку.
+  </div>
+<% } %>
+
+<% if (counts.groups === 0) { %>
+  <div class="info-box info-box-yellow">
+    <strong>Предмет не привязан ни к одной группе.</strong>
+    Темы и задания никто не видит. <a href="#" data-tab="groups">Привязать группы →</a>
+  </div>
+<% } %>
+
+<% if (quizCount > 0) { %>
+  <div class="info-box info-box-blue">
+    Тестов в списке: <strong><%= quizCount %></strong>.
+    Кнопка <strong>«Результаты теста»</strong> открывает сводку по студентам и разбор попыток.
+    После первой попытки студентов вопросы и варианты теста изменить уже нельзя —
+    только настройки (название, порог, лимиты, показ ответов).
+  </div>
+<% } %>
+
+<section class="card" id="topics">
+  <div class="card-header">
+    <h2>Темы (<%= topics.length %><%= topicsQ ? ' из ' + topicCounts.all : '' %>)</h2>
+    <div class="actions-row">
+      <% if (typeFilter !== 'all' || topicsQ) { %>
+        <a href="<%= basePath %>" class="btn btn-ghost btn-sm">Сбросить фильтры</a>
+      <% } %>
+      <a href="/subjects/<%= subject.id %>/topics/import" class="btn btn-secondary btn-sm">Импорт</a>
+      <a href="/subjects/<%= subject.id %>/topics/new" class="btn btn-primary btn-sm">+ Создать тему</a>
+    </div>
+  </div>
+
+  <%- include('../../shared/ui/filter-chips', { items: typeFilters }) %>
+
+  <form method="GET" action="<%= basePath %>" class="inline-add-form mb-2">
+    <% if (typeFilter !== 'all') { %><input type="hidden" name="type" value="<%= typeFilter %>"><% } %>
+    <input type="search" name="topics_q" value="<%= topicsQ %>"
+           placeholder="Поиск по названию или описанию" maxlength="100" class="search-input-280">
+    <button type="submit" class="btn btn-primary btn-sm">Найти</button>
+    <% if (topicsQ) { %>
+      <a href="<%= buildUrl(basePath, {}, { type: typeFilter === 'all' ? '' : typeFilter }) %>"
+         class="btn btn-ghost btn-sm">Сбросить</a>
+    <% } %>
+  </form>
+
+  <% if (topics.length === 0) { %>
+    <div class="empty-state">
+      <% if (topicsQ) { %>
+        <p>Ничего не найдено по запросу «<%= topicsQ %>».</p>
+      <% } else if (typeFilter === 'lectures') { %>
+        <p>Лекций пока нет.</p>
+        <a href="/subjects/<%= subject.id %>/topics/new" class="btn btn-primary mt-3">+ Создать тему</a>
+      <% } else if (typeFilter === 'quizzes') { %>
+        <p>Тестов пока нет.</p>
+        <a href="/subjects/<%= subject.id %>/topics/new?assignment_mode=quiz" class="btn btn-primary mt-3">Создать тест</a>
+      <% } else if (typeFilter === 'assignments') { %>
+        <p>Заданий пока нет.</p>
+        <a href="/subjects/<%= subject.id %>/topics/new?assignment_mode=internal"
+           class="btn btn-primary mt-3">+ Создать задание</a>
+      <% } else { %>
+        <p>Тем пока нет.</p>
+        <div class="actions-row mt-3 actions-row-center">
+          <a href="/subjects/<%= subject.id %>/topics/new" class="btn btn-primary">+ Создать тему</a>
+        </div>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="th-40">#</th>
+            <th>Название</th>
+            <th class="th-80 th-center">📎</th>
+            <th class="th-180">Задание / Тест</th>
+            <th class="th-160 th-center">Статус</th>
+            <th class="th-320"></th>
+          </tr>
+        </thead>
+        <tbody>
+        <% for (var idx = 0; idx < topics.length; idx++) { var t = topics[idx];
+          var fileCount = (t.attachments || []).length;
+          var topicStatus = t.status;
+          var isFuture = !!t.is_future;
+          var isQuiz = !!t.quiz_id;
+        %>
+          <tr>
+            <td class="cell-secondary"><%= idx + 1 %></td>
+            <td>
+              <a href="/subjects/<%= subject.id %>/topics/<%= t.id %>" class="text-inherit">
+                <strong><%= t.title %></strong>
+              </a>
+              <% if (isQuiz) { %>
+                <span class="status-badge status-info" title="Тестирование">Тест</span>
+              <% } %>
+              <% if (t.description) { %>
+                <% var plain = String(t.description).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); %>
+                <div class="cell-secondary"><%= plain.slice(0, 100) %><%= plain.length > 100 ? '…' : '' %></div>
+              <% } %>
+            </td>
+            <td class="td-center">
+              <% if (fileCount > 0 || t.content_url) { %>
+                <button type="button" class="btn btn-ghost btn-sm"
+                        data-open-materials="<%= t.id %>"
+                        title="Материалы<%= fileCount > 0 ? ' (' + fileCount + ' файл.)' : '' %><%= t.content_url ? ' + ссылка' : '' %>">
+                  <%= fileCount > 0 ? '📎 ' + fileCount : '🔗' %>
+                </button>
+              <% } else { %>
+                <span class="cell-secondary">—</span>
+              <% } %>
+            </td>
+            <td class="cell-secondary">
+              <% if (isQuiz) { %>
+                <a href="/teacher/quiz/<%= t.id %>/results">Тестирование</a>
+                <div class="cell-secondary">автоматическая проверка</div>
+              <% } else if (t.assignment_id) { %>
+                <a href="/subjects/<%= subject.id %>/assignments/<%= t.assignment_id %>">
+                  <%= t.assignment_title || '—' %>
+                </a>
+                <div class="cell-secondary">Работ: <%= t.assignment_works_count || 0 %></div>
+              <% } else if (t.homework_text || t.assignment_url) { %>
+                <span class="status-badge status-info">📖 ДЗ</span>
+              <% } else { %>—<% } %>
+            </td>
+            <td class="td-center">
+              <% if (isFuture) { %>
+                <span class="status-badge status-info" title="Доступно с <%= formatDate(t.available_from, true) %>">
+                  ⏰ отложено
+                </span>
+                <div class="cell-secondary">с <%= formatDate(t.available_from, true) %></div>
+              <% } else if (topicStatus === 'published') { %>
+                <span class="status-badge status-success" title="Опубликовано">опубликовано</span>
+              <% } else if (topicStatus === 'finished') { %>
+                <span class="status-badge status-muted" title="Завершено (только для чтения)">📦 завершено</span>
+              <% } else { %>
+                <span class="status-badge status-warning" title="Черновик">черновик</span>
+              <% } %>
+            </td>
+            <td>
+              <div class="actions-row actions-nowrap">
+                <a href="/subjects/<%= subject.id %>/topics/<%= t.id %>/edit"
+                   class="btn btn-secondary btn-sm">Редактировать</a>
+                <% if (topicStatus === 'draft') { %>
+                  <form method="POST" action="/subjects/<%= subject.id %>/topics/<%= t.id %>/publish"
+                        class="inline-form">
+                    <button type="submit" class="btn btn-success btn-sm">Опубликовать</button>
+                  </form>
+                <% } %>
+                <% if (isQuiz) { %>
+                  <a href="/teacher/quiz/<%= t.id %>/results"
+                     class="btn btn-primary btn-sm">Результаты теста</a>
+                <% } %>
+                <form method="POST" action="/subjects/<%= subject.id %>/topics/<%= t.id %>/delete"
+                      class="inline-form"
+                      data-confirm="Удалить тему «<%= t.title %>»?&#10;<% if (isQuiz) { %>Тест и все попытки студентов будут скрыты. Восстановить тему можно из «Корзины».<% } else if (t.assignment_id) { %>Связанное задание <% if ((t.assignment_works_count || 0) > 0) { %>будет завершено (работы сохранятся)<% } else { %>удалится полностью<% } %>.<% } %>">
+                  <button type="submit" class="btn btn-danger-soft btn-sm">Удалить</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <% } %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+</div>
+<!-- /tab-panel topics -->
+
+<!-- ═══════════ ПАНЕЛЬ: ГРУППЫ ═══════════ -->
+<div class="tab-panel" data-tab="groups">
+  <% if (allGroups.length === 0) { %>
+    <%- include('../../shared/ui/empty-state', {
+      primary: 'Нет ни одной группы, которую можно привязать.',
+      secondary: 'Отметьте «Моя группа» в разделе «Все группы».',
+      action: { href: '/groups', label: 'К группам', class: 'btn-primary' },
+      wrapper: false
+    }) %>
+  <% } else { %>
+    <section class="card">
+      <div class="card-header">
+        <h2>Группы предмета</h2>
+        <span class="status-badge <%= attachedCount > 0 ? 'status-success' : 'status-warning' %>">
+          <%= attachedCount > 0 ? 'привязан к ' + attachedCount + ' ' + plural(attachedCount, 'группе', 'группам', 'группам') : 'не привязан ни к одной' %>
+        </span>
+      </div>
+      <form method="POST" action="/subjects/<%= subject.id %>/groups-real" id="groupsForm">
+        <div class="group-cards">
+          <% for (var gi = 0; gi < allGroups.length; gi++) { var g = allGroups[gi];
+            var _studentsPlural = plural(g.students_count, 'студент', 'студента', 'студентов');
+            var _worksPlural = plural(g.works_count, 'сдача', 'сдачи', 'сдач');
+            var _initial = g.attached ? '1' : '0';
+            var _subscribed = g.subscribed ? '1' : '0';
+            var _checkedAttr = g.attached ? 'checked' : '';
+            var _needsSubscribe = g.attached && !g.subscribed;
+          %>
+            <div class="group-card">
+              <label class="checkbox-row group-card-label">
+                <input type="checkbox" name="group_ids" value="<%= g.id %>"
+                  <%= _checkedAttr %>
+                  data-initial="<%= _initial %>"
+                  data-subscribed="<%= _subscribed %>"
+                  data-group-name="<%= escapeHtml(g.name) %>">
+                <span class="group-card-body">
+                  <span class="group-card-title">
+                    <strong><%= g.name %></strong>
+                    <% if (!g.subscribed) { %>
+                      <span class="status-badge status-warning">не подписаны</span>
+                    <% } %>
+                  </span>
+                  <span class="cell-secondary">
+                    <%= g.students_count %> <%= _studentsPlural %>
+                    · <%= g.works_count %> <%= _worksPlural %>
+                    <% if (g.pending_count > 0) { %>
+                      · <span class="status-badge status-pending">на проверке: <%= g.pending_count %></span>
+                    <% } %>
+                  </span>
+                </span>
+              </label>
+              <% if (_needsSubscribe) { %>
+                <button type="submit"
+                        form="subscribeForm-<%= g.id %>"
+                        class="btn btn-secondary btn-sm">
+                  Подписаться
+                </button>
+              <% } %>
+            </div>
+          <% } %>
+        </div>
+        <div class="actions-row mt-md">
+          <button type="submit" id="groupsSaveBtn" class="btn btn-success" disabled>Сохранить привязки</button>
+          <span id="groupsSaveStatus" class="cell-secondary"></span>
+        </div>
+      </form>
+      <% for (var si = 0; si < allGroups.length; si++) { var g = allGroups[si]; %>
+        <% if (g.attached && !g.subscribed) { %>
+          <form id="subscribeForm-<%= g.id %>" method="POST"
+                action="/subjects/<%= subject.id %>/subscribe/<%= g.id %>"
+                class="hidden"></form>
+        <% } %>
+      <% } %>
+    </section>
+  <% } %>
+</div>
+<!-- /tab-panel groups -->
+
+<!-- ═══════════ ПАНЕЛЬ: ЗАДАНИЯ ═══════════ -->
+<div class="tab-panel" data-tab="assignments">
+  <% if (assignments.length === 0) { %>
+    <%- include('../../shared/ui/empty-state', {
+      primary: 'Заданий пока нет.',
+      action: { href: '/subjects/' + subject.id + '/assignments/new', label: '+ Создать задание', class: 'btn-primary' }
+    }) %>
+  <% } else { %>
+    <%
+    var _wfilters = [
+      { key: 'all',      label: 'Все (' + workCounts.all + ')' },
+      { key: 'pending',  label: 'На проверке (' + workCounts.pending + ')' },
+      { key: 'accepted', label: 'Принятые (' + workCounts.accepted + ')' }
+    ];
+    var _curW = (query && query.wfilter) || 'all';
+    for (var _i = 0; _i < _wfilters.length; _i++) {
+      _wfilters[_i].href = '/subjects/' + subject.id + '/assignments' + (_wfilters[_i].key === 'all' ? '' : '?wfilter=' + _wfilters[_i].key);
+      _wfilters[_i].active = _wfilters[_i].key === _curW;
+    }
+    %>
+    <%- include('../../shared/ui/filter-chips', { items: _wfilters }) %>
+    <section class="card">
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Задание</th>
+              <th>Срок сдачи</th>
+              <th class="th-100">Сдано</th>
+              <th class="th-120">На проверке</th>
+              <th class="th-100">Принято</th>
+              <th class="th-120">Статус</th>
+              <th class="th-130"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% assignments.forEach((a) => {
+              const pct = totalStudents > 0 ? Math.round((a.submitted_students / totalStudents) * 100) : 0;
+              const st = a.status;
+            %>
+              <tr>
+                <td>
+                  <div class="cell-primary">
+                    <% if (st === 'finished') { %>📦 <% } else if (st === 'draft') { %>📝 <% } %>
+                    <%= a.title %>
+                  </div>
+                  <% if (a.description_plain) { %>
+                    <div class="cell-secondary"><%= a.description_plain.slice(0, 100) %><%= a.description_plain.length > 100 ? '…' : '' %></div>
+                  <% } %>
+                </td>
+                <td class="cell-secondary text-nowrap">
+                  <%= a.deadline ? formatDate(a.deadline, true) : '—' %>
+                </td>
+                <td>
+                  <div class="cell-primary"><%= a.submitted_students %> из <%= totalStudents %></div>
+                  <div class="cell-secondary"><%= pct %>%</div>
+                </td>
+                <td>
+                  <% if (a.pending_count > 0) { %>
+                    <span class="status-badge status-pending"><%= a.pending_count %></span>
+                  <% } else { %>
+                    <span class="cell-secondary">—</span>
+                  <% } %>
+                </td>
+                <td>
+                  <% if (a.accepted_count > 0) { %>
+                    <span class="status-badge status-accepted"><%= a.accepted_count %></span>
+                  <% } else { %>
+                    <span class="cell-secondary">—</span>
+                  <% } %>
+                </td>
+                <td>
+                  <% if (st === 'active') { %>
+                    <span class="status-badge status-success">активно</span>
+                  <% } else if (st === 'finished') { %>
+                    <span class="status-badge status-muted">завершено</span>
+                  <% } else { %>
+                    <span class="status-badge status-warning">черновик</span>
+                  <% } %>
+                </td>
+                <td>
+                  <div class="actions-row actions-nowrap">
+                    <a href="/subjects/<%= subject.id %>/assignments/<%= a.id %>" class="btn btn-primary btn-sm">Открыть</a>
+                    <% if (st === 'draft') { %>
+                      <form method="POST" action="/subjects/<%= subject.id %>/assignments/<%= a.id %>/publish" class="inline-form">
+                        <button type="submit" class="btn btn-success btn-sm">Опубликовать</button>
+                      </form>
+                    <% } %>
+                  </div>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  <% } %>
+</div>
+<!-- /tab-panel assignments -->
+
+<!-- ═══════════ ПАНЕЛЬ: ДОКУМЕНТЫ ═══════════ -->
+<div class="tab-panel" data-tab="documents">
+<%
+var _docShowError = typeof query !== 'undefined' && query.error;
+function _formatFileSize(bytes) {
+  if (!bytes || bytes === 0) return '0 Б';
+  var k = 1024;
+  var sizes = ['Б', 'КБ', 'МБ', 'ГБ'];
+  var i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+}
+function _getFolderFiles(folderId) {
+  var result = [];
+  for (var i = 0; i < files.length; i++) {
+    if (files[i].folder_id === folderId) result.push(files[i]);
+  }
+  return result;
+}
+var _filesWithoutFolder = [];
+for (var i = 0; i < files.length; i++) {
+  if (!files[i].folder_id) _filesWithoutFolder.push(files[i]);
+}
+var _defaultFolder = null;
+for (var i = 0; i < folders.length; i++) {
+  if (folders[i].is_system) { _defaultFolder = folders[i]; break; }
+}
+if (_defaultFolder && _filesWithoutFolder.length > 0) { _defaultFolder._extraFiles = _filesWithoutFolder; }
+var _totalFiles = files.length;
+var _totalSize = 0;
+for (var i = 0; i < files.length; i++) { _totalSize += Number(files[i].filesize) || 0; }
+var _docBasePath = '/subjects/' + subject.id + '/documents';
+var _docDownloadUrlBase = '/subjects/' + subject.id + '/documents';
+var _docUploadLimits = {
+  maxSizeMb: MAX_FILE_SIZE_MB,
+  maxFiles: MAX_FILES_PER_UPLOAD,
+  extensions: UPLOAD_EXTENSIONS
+};
+%>
+<% if (_totalFiles > 0) { %>
+<section class="card">
+  <div class="card-header storage-header">
+    <h2>Хранилище</h2>
+    <div class="storage-stats-spacer">
+      <div class="files-stats">
+        <span class="files-stats-value"><%= _totalFiles %></span>
+        <span class="files-stats-label">файлов</span>
+        <span class="files-stats-divider">·</span>
+        <span class="files-stats-value"><%= _formatFileSize(_totalSize) %></span>
+        <span class="files-stats-label">размер</span>
+      </div>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<% if (files.length > 0 || folders.length > 0) { %>
+<section class="card">
+  <div class="file-upload-area">
+    <form method="POST" action="<%= _docBasePath %>" enctype="multipart/form-data" class="upload-form">
+      <input type="file" id="docFileInput" name="files" multiple hidden>
+      <select name="folder_id" class="select-sm upload-folder-select" id="docFileInput-select">
+        <option value="default">По умолчанию</option>
+        <% for (var fu = 0; fu < folders.length; fu++) { var fld = folders[fu];
+          if (fld.is_system) continue;
+        %>
+        <option value="<%= fld.id %>"><%= fld.name %></option>
+        <% } %>
+      </select>
+      <button type="button" id="docFileBtn" class="btn btn-primary btn-sm">Загрузить файл</button>
+    </form>
+    <% if (_docUploadLimits) { %>
+    <div class="upload-limits mt-sm">
+      <div class="upload-limits-title">Ограничения при загрузке:</div>
+      <ul class="upload-limits-list">
+        <% if (_docUploadLimits.maxSizeMb) { %>
+        <li>Макс. размер файла: <strong><%= _docUploadLimits.maxSizeMb %> МБ</strong></li>
+        <% } %>
+        <% if (_docUploadLimits.maxFiles) { %>
+        <li>Макс. файлов за раз: <strong><%= _docUploadLimits.maxFiles %></strong></li>
+        <% } %>
+        <% if (_docUploadLimits.extensions && _docUploadLimits.extensions.length > 0) { %>
+        <li>
+          Разрешённые форматы:
+          <span class="upload-limits-exts">
+            <% for (var ue = 0; ue < _docUploadLimits.extensions.length; ue++) { var ext = _docUploadLimits.extensions[ue]; %>
+            <span class="upload-limits-ext-badge"><%= ext %></span>
+            <% } %>
+          </span>
+        </li>
+        <% } %>
+      </ul>
+    </div>
+    <% } %>
+  </div>
+  <form method="POST" action="<%= _docBasePath %>/folders" class="add-folder-form mt-sm">
+    <input type="text" name="name" placeholder="Имя новой папки..." required maxlength="100"
+           class="search-input-180">
+    <button type="submit" class="btn btn-ghost btn-sm">Создать папку</button>
+  </form>
+</section>
+<% } else { %>
+<section class="card">
+  <div class="file-upload-area">
+    <form method="POST" action="<%= _docBasePath %>" enctype="multipart/form-data" class="upload-form">
+      <input type="file" id="docFileInput" name="files" multiple hidden>
+      <select name="folder_id" class="select-sm upload-folder-select" id="docFileInput-select">
+        <option value="default">По умолчанию</option>
+        <% for (var fu = 0; fu < folders.length; fu++) { var fld = folders[fu];
+          if (fld.is_system) continue;
+        %>
+        <option value="<%= fld.id %>"><%= fld.name %></option>
+        <% } %>
+      </select>
+      <button type="button" id="docFileBtn" class="btn btn-primary btn-sm">Загрузить файл</button>
+    </form>
+    <% if (_docUploadLimits) { %>
+    <div class="upload-limits mt-sm">
+      <div class="upload-limits-title">Ограничения при загрузке:</div>
+      <ul class="upload-limits-list">
+        <% if (_docUploadLimits.maxSizeMb) { %>
+        <li>Макс. размер файла: <strong><%= _docUploadLimits.maxSizeMb %> МБ</strong></li>
+        <% } %>
+        <% if (_docUploadLimits.maxFiles) { %>
+        <li>Макс. файлов за раз: <strong><%= _docUploadLimits.maxFiles %></strong></li>
+        <% } %>
+        <% if (_docUploadLimits.extensions && _docUploadLimits.extensions.length > 0) { %>
+        <li>
+          Разрешённые форматы:
+          <span class="upload-limits-exts">
+            <% for (var ue = 0; ue < _docUploadLimits.extensions.length; ue++) { var ext = _docUploadLimits.extensions[ue]; %>
+            <span class="upload-limits-ext-badge"><%= ext %></span>
+            <% } %>
+          </span>
+        </li>
+        <% } %>
+      </ul>
+    </div>
+    <% } %>
+  </div>
+</section>
+<% } %>
+
+<% if (folders.length > 0) { %>
+<section class="card">
+  <% for (var fi = 0; fi < folders.length; fi++) { var folder = folders[fi];
+    var folderFiles = _getFolderFiles(folder.id);
+    var extraFiles = folder._extraFiles || [];
+    var allFiles = folderFiles.concat(extraFiles);
+  %>
+  <div class="folder-section">
+    <div class="folder-header" data-folder-toggle="<%= folder.id %>">
+      <span class="folder-icon">📁</span>
+      <h3><%= folder.name %></h3>
+      <span class="folder-count"><%= allFiles.length %> файлов</span>
+      <span class="folder-chevron">▼</span>
+    </div>
+    <div class="folder-body" data-folder-body="<%= folder.id %>" hidden>
+      <% if (allFiles.length > 0) { %>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="th-40">#</th>
+            <th>Название</th>
+            <th class="th-120 th-center">Размер</th>
+            <th class="th-180 th-center">Загружен</th>
+            <th class="th-240"></th>
+          </tr>
+        </thead>
+        <tbody>
+        <% for (var fi2 = 0; fi2 < allFiles.length; fi2++) { var f2 = allFiles[fi2];
+        %>
+          <tr>
+            <td class="cell-secondary"><%= fi2 + 1 %></td>
+            <td>
+              <a href="<%= _docDownloadUrlBase %>/<%= f2.id %>/download" class="text-inherit">
+                <strong><%= f2.filename %></strong>
+              </a>
+            </td>
+            <td class="td-center cell-secondary"><%= _formatFileSize(f2.filesize) %></td>
+            <td class="td-center cell-secondary"><%= formatDate(f2.uploaded_at) %></td>
+            <td>
+              <div class="actions-row">
+                <form method="POST" action="<%= _docBasePath %>/<%= f2.id %>/move" class="inline-form">
+                  <select name="folder_id" class="select-sm">
+                    <option value="default" <%= !f2.folder_id ? 'selected' : '' %>>По умолчанию</option>
+                    <% for (var fj = 0; fj < folders.length; fj++) { var fld = folders[fj];
+                      if (fld.is_system) continue;
+                    %>
+                    <option value="<%= fld.id %>" <%= f2.folder_id === fld.id ? 'selected' : '' %>><%= fld.name %></option>
+                    <% } %>
+                  </select>
+                  <button type="submit" class="btn btn-ghost btn-sm">→</button>
+                </form>
+                <form method="POST" action="<%= _docBasePath %>/<%= f2.id %>/delete"
+                      class="inline-form"
+                      data-confirm="Удалить файл «<%= f2.filename %>»?">
+                  <button type="submit" class="btn btn-danger-soft btn-sm">Удалить</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <% } %>
+        </tbody>
+      </table>
+      <% } else { %>
+      <div class="empty-state" style="padding: var(--space-4);">
+        <p class="cell-secondary">Папка пуста.</p>
+      </div>
+      <% } %>
+      <div class="folder-actions">
+        <% if (!folder.is_system) { %>
+        <form method="POST" action="<%= _docBasePath %>/folders/<%= folder.id %>/rename" class="inline-form">
+          <input type="text" name="new_name" placeholder="Новое имя..." value="<%= folder.name %>" maxlength="100" class="input-sm">
+          <button type="submit" class="btn btn-ghost btn-sm">Переименовать</button>
+        </form>
+        <form method="POST" action="<%= _docBasePath %>/folders/<%= folder.id %>/delete"
+              class="inline-form"
+              data-confirm="Удалить папку «<%= folder.name %>» и все файлы в ней?">
+          <button type="submit" class="btn btn-danger-soft btn-sm">Удалить папку</button>
+        </form>
+        <% } %>
+      </div>
+    </div>
+  </div>
+  <% } %>
+</section>
+<% } else if (files.length === 0) { %>
+<section class="card">
+  <div class="empty-state">
+    <p>Материалов пока нет.</p>
+    <p class="cell-secondary">Загрузите рабочую программу, методические указания или другие материалы.</p>
+  </div>
+</section>
+<% } %>
+
+<% if (_docShowError) { %>
+<div id="errorModal" class="modal" hidden>
+  <div class="modal-backdrop" data-close-error></div>
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3>Ошибка</h3>
+      <button type="button" class="modal-close" data-close-error aria-label="Закрыть">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-box info-box-red"><%= query.error %></div>
+      <div class="actions-row mt-md">
+        <button type="button" class="btn btn-primary" data-close-error>Закрыть</button>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+</div>
+<!-- /tab-panel documents -->
+
+</div>
+<!-- /tab-panels -->
+</div>
+
+<div id="materialsModal" class="modal" hidden>
+  <div class="modal-backdrop" data-close-materials></div>
+  <div class="modal-dialog modal-lg">
+    <div class="modal-header">
+      <h3 id="materialsModalTitle">Материалы</h3>
+      <button type="button" class="modal-close" data-close-materials aria-label="Закрыть">✕</button>
+    </div>
+    <div id="materialsModalBody"></div>
+  </div>
+</div>
+
+<script type="application/json" id="materials-data"><%- materialsData %></script>
+<script src="/js/materials-modal.js" defer></script>
+<script src="/js/subject-tabs.js" defer></script>
+
+<%- include('../../shared/ui/file-viewer') %>
+<%- include('../../layout/footer') %>

@@ -1,0 +1,35 @@
+﻿<%
+  const _type = (typeof type !== 'undefined') ? type : 'blue';
+  const _html = (typeof html !== 'undefined') ? html : null;
+  const _text = (typeof text !== 'undefined') ? text : null;
+  const _how  = (typeof how  !== 'undefined' && how) ? ' info-box-how' : '';
+
+  // Auto-populate from how-to-work.json when text/html not provided
+  let _autoText = null;
+  if (!_html && !_text && typeof currentPath === 'string' && currentPath && _howData) {
+    const pathNorm = currentPath.split('?')[0];
+    const segments = pathNorm.split('/').filter(Boolean);
+    const normalized = ['/', ...segments.map(s => {
+      if (/^\d+$/.test(s)) return ':id';
+      if (/^[0-9a-fA-F-]{36}$/.test(s)) return ':uuid';
+      return s;
+    })].join('/');
+
+    // Sort keys by length desc for longest-prefix match
+    const keys = Object.keys(_howData).sort((a, b) => b.length - a.length);
+
+    // 1) exact match
+    if (_howData[normalized]) _autoText = _howData[normalized];
+    else {
+      // 2) prefix match
+      for (const key of keys) {
+        if (pathNorm.startsWith(key)) { _autoText = _howData[key]; break; }
+      }
+    }
+  }
+
+  const _content = _html || _autoText || _text;
+%>
+<div class="info-box info-box-<%= _type %><%= _how %>">
+  <% if (_content) { %><%- _content %><% } %>
+</div>

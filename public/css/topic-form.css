@@ -1,0 +1,19 @@
+/* public/css/topic-form.css — стили формы создания/редактирования темы. */
+
+/* Скрытие/показ панелей по типу темы */
+.topic-form [data-lecture-quill],
+.topic-form [data-source-url-panel],
+.topic-form [data-homework-panel],
+.topic-form [data-assignment-panel] { display: contents; }
+.topic-form [data-lecture-quill][hidden],
+.topic-form [data-source-url-panel][hidden],
+.topic-form [data-homework-panel][hidden],
+.topic-form [data-assignment-panel][hidden] { display: none; }
+
+.topic-form .quiz-panel { grid-column: 1 / -1; }
+.topic-form .quiz-panel[hidden] { display: none; }
+.topic-form .quiz-settings { display: flex; flex-direction: column; gap: var(--space-3); }
+.topic-form .quiz-settings-row { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+
+/* Конструктор рисуется светлым (quiz.css) — выравниваем кнопки под тёмную тему */
+.topic-form #quiz-builder .quiz-q-head { color: #1e293b; }

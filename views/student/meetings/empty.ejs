@@ -1,0 +1,15 @@
+<%- include('../../layout/header', { title: 'Видеовстречи' }) %>
+<div class="content-wrapper">
+  <%- include('../../shared/page-top', {
+    title: 'Видеовстречи',
+    actions: []
+  }) %>
+<%- include('../../shared/ui/info-box', { type: 'blue', how: true }) %>
+  <section class="card">
+    <div class="empty-state">
+      <p>Видеовстреч пока нет.</p>
+      <p class="cell-secondary mt-1">Встречи появятся, когда преподаватель создаст встречу для вашей группы или общую.</p>
+    </div>
+  </section>
+</div>
+<%- include('../../layout/footer') %>

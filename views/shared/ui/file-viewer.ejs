@@ -1,0 +1,29 @@
+﻿<div id="file-viewer-modal" class="file-viewer-modal d-none">
+  <div class="file-viewer-backdrop" data-action="close-file-viewer"></div>
+  <div class="file-viewer-dialog">
+    <div class="file-viewer-header">
+      <span id="file-modal-title" class="file-viewer-title">Просмотр файла</span>
+      <div class="actions-row">
+        <a id="file-download-link" href="#" class="btn btn-secondary btn-sm">Скачать</a>
+        <button type="button" id="file-close" class="modal-close" aria-label="Закрыть">✕</button>
+      </div>
+    </div>
+    <div class="file-viewer-body">
+      <div id="pdf-controls" class="pdf-controls d-none">
+        <button type="button" id="pdf-prev-page" class="btn btn-ghost btn-sm">←</button>
+        <span id="pdf-page-info" class="cell-secondary">1 / …</span>
+        <button type="button" id="pdf-next-page" class="btn btn-ghost btn-sm">→</button>
+        <span class="flex-spacer"></span>
+        <button type="button" id="pdf-zoom-out" class="btn btn-ghost btn-sm">−</button>
+        <button type="button" id="pdf-zoom-in" class="btn btn-ghost btn-sm">+</button>
+      </div>
+      <canvas id="pdf-canvas" class="d-none"></canvas>
+      <img id="image-viewer" class="d-none" alt="">
+      <pre id="text-viewer" class="d-none"></pre>
+      <div id="unsupported-viewer" class="d-none">
+        <p>Этот формат нельзя открыть в браузере. Скачайте файл.</p>
+        <a id="unsupported-download-link" href="#" class="btn btn-primary">Скачать</a>
+      </div>
+    </div>
+  </div>
+</div>

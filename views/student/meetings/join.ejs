@@ -1,0 +1,57 @@
+<%- include('../../layout/header', { title: 'Видеовстречи' }) %>
+<div class="content-wrapper">
+  <%- include('../../shared/page-top', {
+    title: 'Видеовстречи',
+    actions: []
+  }) %>
+<%- include('../../shared/ui/info-box', { type: 'blue', how: true }) %>
+  <% conferences.forEach((c) => { %>
+    <section class="card">
+      <div class="meeting-detail">
+        <h2 class="meeting-title">
+          <% if (c.broadcast_enabled) { %>📡 <% } %><%= c.title %>
+        </h2>
+
+        <div class="meeting-info">
+          <div class="meeting-info-row">
+            <span class="meeting-info-label">Преподаватель:</span>
+            <span class="meeting-info-value"><%= c.teacher_display_name %></span>
+          </div>
+          <% if (c.subject_title) { %>
+            <div class="meeting-info-row">
+              <span class="meeting-info-label">Предмет:</span>
+              <span class="meeting-info-value"><%= c.subject_title %></span>
+            </div>
+          <% } %>
+          <% if (c.group_name) { %>
+            <div class="meeting-info-row">
+              <span class="meeting-info-label">Группа:</span>
+              <span class="meeting-info-value"><%= c.group_name %></span>
+            </div>
+          <% } %>
+          <div class="meeting-info-row">
+            <span class="meeting-info-label">Создана:</span>
+            <span class="meeting-info-value"><%= c.created_at_local %></span>
+          </div>
+        </div>
+
+        <% if (c.broadcast_enabled) { %>
+          <div class="info-box info-box-blue mt-2">
+            <strong>Трансляция</strong> — вы можете смотреть без включения камеры и микрофона.
+            <% if (c.watch_url) { %>
+              <br><a href="<%= c.watch_url %>" class="btn btn-ghost btn-sm mt-1" target="_blank" rel="noopener noreferrer">Смотреть трансляцию</a>
+            <% } %>
+          </div>
+        <% } else { %>
+          <div class="meeting-actions">
+            <a href="<%= c.join_url %>" class="btn btn-primary btn-lg" target="_blank" rel="noopener noreferrer">
+              Присоединиться к видеовстрече
+            </a>
+            <p class="meeting-note">Ссылка откроется в новом окне.</p>
+          </div>
+        <% } %>
+      </div>
+    </section>
+  <% }); %>
+</div>
+<%- include('../../layout/footer') %>

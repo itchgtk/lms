@@ -1,0 +1,174 @@
+/* public/css/admin-settings-extra.css
+   ============================================================
+   Дополнительные стили для /admin/settings.
+   Вынесены из views/admin/system/settings.ejs (inline style → CSS).
+   Подключается только на странице настроек.
+   ============================================================ */
+
+/* ─── Summary (кликабельный) ─── */
+.admin-settings .clickable {
+  cursor: pointer;
+}
+
+/* ─── Отступы для сворачиваемых секций ─── */
+.admin-settings .settings-spacer-sm {
+  margin-top: var(--space-2);
+}
+
+.admin-settings .settings-spacer-md {
+  margin-top: var(--space-3);
+}
+
+.admin-settings .settings-spacer-lg {
+  margin-top: var(--space-4);
+}
+
+/* ─── Карточки заголовки ─── */
+.admin-settings .card-header-spaced {
+  margin-bottom: var(--space-2);
+}
+
+/* ─── Логи: строка управления ─── */
+.admin-settings .logs-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.admin-settings .logs-controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.admin-settings .logs-controls .hint {
+  font-size: 0.8rem;
+  color: #888;
+}
+
+.admin-settings .logs-controls select {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* ─── Контейнер логов ─── */
+.admin-settings .logs-container {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  padding: var(--space-2);
+  border-radius: var(--r-md);
+  font-family: 'Consolas', 'Monaco', monospace;
+  font-size: 0.85rem;
+  max-height: 500px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  line-height: 1.5;
+}
+
+.admin-settings .logs-container .logs-loading {
+  color: #888;
+}
+
+/* ─── Статус сервисов ─── */
+.admin-settings .service-status-spaced {
+  margin-top: var(--space-2);
+  font-family: monospace;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* ─── Yandex OAuth: Redirect URI row ─── */
+.admin-settings .yandex-redirect-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.admin-settings .yandex-redirect-row input[readonly] {
+  flex: 1;
+  background: var(--surface-alt);
+  cursor: text;
+}
+
+.admin-settings .yandex-redirect-row .btn-sm {
+  white-space: nowrap;
+}
+
+/* ─── Yandex OAuth: секретные поля с кнопкой показать ─── */
+.admin-settings .secret-field {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.admin-settings .secret-field input {
+  flex: 1;
+}
+
+.admin-settings .secret-field .secret-toggle-btn {
+  flex-shrink: 0;
+  width: 36px;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0;
+}
+
+/* ─── IP Whitelist: textarea ─── */
+.admin-settings .ip-whitelist-textarea {
+  width: 100%;
+  font-family: monospace;
+  font-size: 13px;
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+/* ─── IP Whitelist: textarea + clear button row ─── */
+.admin-settings .ip-whitelist-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.admin-settings .ip-whitelist-row .ip-whitelist-textarea {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-settings .ip-whitelist-row .btn-sm {
+  flex-shrink: 0;
+}
+
+/* ─── Yandex OAuth: проверка конфигурации ─── */
+.admin-settings .yandex-check-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.admin-settings .yandex-check-status {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.admin-settings .yandex-check-status.yandex-ok {
+  color: var(--success);
+}
+
+.admin-settings .yandex-check-status.yandex-error {
+  color: var(--danger);
+}
+
+.admin-settings .yandex-oauth-status .yandex-status-text {
+  font-size: 0.85rem;
+}

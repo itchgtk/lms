@@ -1,0 +1,68 @@
+<%- include('../../layout/header', { title }) %>
+<div class="content-wrapper">
+  <%- include('../../shared/page-top', {
+    title: sub.topic || 'Работа #' + sub.id,
+    subtitle: 'ID: ' + sub.id,
+    back: { href: '/admin/works', label: '← Назад к работам' },
+    actions: [
+      { href: '/admin/trash', label: 'Корзина', class: 'btn-ghost btn-sm' },
+      { href: '/admin', label: '← В админку' }
+    ]
+  }) %>
+
+  <%# Сводка %>
+  <section class="card">
+    <div class="card-header"><h2>Информация</h2></div>
+    <div class="info-list">
+      <div><strong>Студент</strong><span><a href="/admin/students/<%= sub.student_id %>" class="link-button"><%= sub.student_name %></a></span></div>
+      <div><strong>Группа</strong><span><a href="/admin/groups/<%= sub.group_id %>" class="link-button"><%= sub.group_name %></a></span></div>
+      <div><strong>Преподаватель</strong><span><a href="/admin/teachers/<%= sub.teacher_id %>" class="link-button"><%= sub.teacher_name %></a></span></div>
+      <div><strong>Задание</strong><span><%= sub.assignment_title || '—' %></span></div>
+      <div><strong>Предмет</strong><span><%= sub.subject_title || '—' %></span></div>
+      <div><strong>Тема</strong><span><%= sub.topic || '—' %></span></div>
+      <div><strong>Статус</strong><span><%- include('../../shared/ui/status-badge', { status: sub.status }) %></span></div>
+      <div><strong>Загружено</strong><span><%= formatDate(sub.uploaded_at, true) %></span></div>
+      <div><strong>Файлов</strong><span><%= sub.files_count %></span></div>
+      <% if (sub.external_url) { %>
+        <div><strong>Ссылка</strong><span><a href="<%= sub.external_url %>" target="_blank" rel="noopener"><%= sub.external_url %></a></span></div>
+      <% } %>
+      <% if (sub.comment) { %>
+        <div><strong>Комментарий</strong><span><%= sub.comment %></span></div>
+      <% } %>
+      <% if (sub.deleted_at) { %>
+        <div><strong>В корзине</strong><span class="cell-secondary"><%= formatDate(sub.deleted_at, true) %></span></div>
+      <% } %>
+    </div>
+  </section>
+
+  <%# Действия %>
+  <section class="card">
+    <div class="card-header"><h2>Действия</h2></div>
+    <div class="actions-row">
+      <form method="POST" action="/admin/works/<%= sub.id %>/status"
+            class="inline-form"
+            data-confirm="Сменить статус работы?"
+            data-confirm-ok-text="Изменить"
+            data-confirm-ok-class="primary">
+        <input type="hidden" name="redirect" value="/admin/works/<%= sub.id %>">
+        <select name="status" data-auto-submit>
+          <option value="pending"  <%= sub.status === 'pending'  ? 'selected' : '' %>>На проверке</option>
+          <option value="accepted" <%= sub.status === 'accepted' ? 'selected' : '' %>>Принята</option>
+          <option value="rejected" <%= sub.status === 'rejected' ? 'selected' : '' %>>Отклонена</option>
+        </select>
+        <noscript><button type="submit" class="btn btn-success btn-sm">OK</noscript></noscript>
+      </form>
+      <form method="POST" action="/admin/works/<%= sub.id %>/toggle-deleted"
+            class="inline-form"
+            data-confirm="<%= sub.deleted_at ? 'Восстановить работу из корзины?' : 'Переместить работу в корзину? Файлы сохранятся.' %>"
+            data-confirm-ok-text="<%= sub.deleted_at ? 'Восстановить' : 'В корзину' %>"
+            data-confirm-ok-class="<%= sub.deleted_at ? 'success' : 'warning' %>">
+        <input type="hidden" name="redirect" value="/admin/works/<%= sub.id %>">
+        <button type="submit" class="btn btn-<%= sub.deleted_at ? 'success' : 'warning' %> btn-sm">
+          <%= sub.deleted_at ? 'Восстановить' : 'В корзину' %>
+        </button>
+      </form>
+    </div>
+  </section>
+</div>
+<%- include('../../layout/footer') %>

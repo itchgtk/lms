@@ -1,0 +1,50 @@
+<%- include('../layout/header', { title: 'Мои файлы' }) %>
+<%
+var basePath = '/my-files';
+
+var _flashes = [];
+if (query.uploaded) {
+  _flashes.push({ type: 'green', text: '<strong>Загружено:</strong> ' + query.uploaded + ' ' + plural(Number(query.uploaded), 'файл', 'файла', 'файлов') + '.' });
+}
+if (query.deleted) {
+  _flashes.push({ type: 'yellow', text: '<strong>Файл или папка удалены.</strong>' });
+}
+
+var fileCount = files.length;
+var tabs = '<div class="tabs">'
+  + '<a href="/my-assignments" class="tab">Мои задания</a>'
+  + '<a href="/my-files" class="tab active">Мои файлы (' + fileCount + ')</a>'
+  + '</div>';
+
+var pageTop = {
+  title: 'Мои файлы',
+  actions: [],
+  back: { href: '/my-assignments', label: '← Назад к заданиям' },
+  flashes: _flashes
+};
+
+var showError = typeof error !== 'undefined' && error;
+%>
+<div class="content-wrapper">
+<%- include('../shared/ui/file-manager-body', {
+  includePrefix: '../',
+  basePath: basePath,
+  downloadUrlBase: basePath,
+  files: files,
+  folders: folders,
+  query: query,
+  error: error,
+  uploadLimits: uploadLimits,
+  pageTop: pageTop,
+  tabs: tabs,
+  h2: 'Файлы и папки',
+  emptyText: 'У вас пока нет файлов.',
+  emptySubtext: 'Загружайте документы, презентации, архивы — создавайте папки для организации.',
+  inputId: 'studentFileInput',
+  btnId: 'studentFileBtn',
+  jsSrc: '/js/file-manager.js',
+  defaultFolderName: 'По умолчанию',
+  showInfoBox: false
+}) %>
+</div>
+<%- include('../layout/footer') %>

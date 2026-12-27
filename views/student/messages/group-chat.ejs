@@ -1,0 +1,61 @@
+﻿<%- include('../../layout/header', { title: 'Чат с ' + teacher.name }) %>
+<div class="content-wrapper">
+  <%- include('../../shared/page-top', {
+    title: 'Чат с ' + teacher.name,
+    actions: [{ href: '/my-chats', label: '← К чатам' }],
+    flashes: deletedMsgId ? [{ type: 'yellow', text: 'Сообщение удалено.' }] : []
+  }) %>
+  <%- include('../../shared/ui/info-box', { type: 'blue', how: true }) %>
+  <section class="card">
+    <div class="card-header">
+      <h2>Переписка</h2>
+      <div class="chat-meta">
+        <span>Сообщений: <strong id="messageCount"><%= messages.length %></strong></span>
+        <span id="lastUpdateTime"></span>
+      </div>
+    </div>
+    <div class="chat-toolbar gap-2 items-center flex-wrap">
+      <form method="GET" action="<%= basePath %>" class="inline-add-form search-input-240 m-0">
+        <input type="search" name="q" value="<%= q %>" maxlength="200" placeholder="Поиск по сообщениям" class="search-input-180">
+        <button type="submit" class="btn btn-primary btn-sm">Найти</button>
+        <% if (q) { %><a href="<%= basePath %>" class="btn btn-ghost btn-sm">Сбросить</a><% } %>
+      </form>
+      <button type="button" class="btn btn-secondary btn-sm" id="refreshBtn" >
+        <span class="spinner"></span> ↻ Обновить
+      </button>
+    </div>
+    <% if (q) { %>
+      <div class="info-box info-box-blue">Найдено: <strong><%= messages.length %></strong> по запросу «<%= q %>».</div>
+    <% } %>
+    <div id="messages" class="messages-list" aria-live="polite">
+      <% if (messages.length === 0) { %>
+        <%- include('../../shared/ui/empty-state', {
+          primary: q ? 'Ничего не найдено.' : 'Сообщений пока нет. Напишите первым.',
+          wrapper: false
+        }) %>
+      <% } else { %>
+        <% for (var mi = 0; mi < messages.length; mi++) { var m = messages[mi]; %>
+          <%- include('../../shared/chat/message', {
+            m: m,
+            viewerRole: 'student',
+            viewerId: me.id,
+            deleteAction: basePath + '/messages/' + m.id + '/delete'
+          }) %>
+        <% } %>
+      <% } %>
+    </div>
+    <%- include('../../shared/chat/form', {
+      action: `${basePath}/messages`,
+      placeholder: 'Напишите преподавателю и группе'
+    }) %>
+  </section>
+</div>
+<div id="chat-container"
+     data-user-role="student"
+     data-user-id="<%= session.studentId %>"
+     data-base-url="<%= basePath %>">
+</div>
+<script src="/js/chat-init.js" defer></script>
+<script src="/js/chat.js" defer></script>
+<%- include('../../shared/ui/file-viewer') %>
+<%- include('../../layout/footer') %>

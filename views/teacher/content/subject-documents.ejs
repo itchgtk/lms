@@ -1,0 +1,60 @@
+<%- include('../../layout/header', { title: subject.title }) %>
+<%
+var basePath = '/subjects/' + subject.id + '/documents';
+var _topicsHref = '/subjects/' + subject.id + '/topics';
+var _groupsHref = '/subjects/' + subject.id + '/groups';
+var _assignmentsHref = '/subjects/' + subject.id + '/assignments';
+var _editHref = '/subjects/' + subject.id + '/edit';
+
+var _flashes = [];
+if (query.uploaded) {
+  _flashes.push({ type: 'green', text: '<strong>Загружено:</strong> ' + query.uploaded + ' ' + plural(Number(query.uploaded), 'файл', 'файла', 'файлов') + '.' });
+}
+if (query.deleted) {
+  _flashes.push({ type: 'yellow', text: '<strong>Файл или папка удалены.</strong>' });
+}
+
+var fileCount = files.length;
+var tabs = '<div class="tabs">'
+  + '<a href="' + _topicsHref + '" class="tab">Темы (' + counts.topics + ')</a>'
+  + '<a href="' + _groupsHref + '" class="tab">Группы (' + counts.groups + ')</a>'
+  + '<a href="' + _assignmentsHref + '" class="tab">Задания (' + counts.assignments + ')</a>'
+  + '<a href="' + basePath + '" class="tab active">Учебные материалы (' + fileCount + ')</a>'
+  + '</div>';
+
+var pageTop = {
+  title: subject.title,
+  subtitle: 'Учебные материалы',
+  actions: [
+    { href: _editHref, label: 'Редактировать', class: 'btn-secondary btn-sm' }
+  ],
+  back: { href: _topicsHref },
+  flashes: _flashes
+};
+
+var showError = typeof error !== 'undefined' && error;
+%>
+<div class="content-wrapper">
+<%- include('../../shared/ui/file-manager-body', {
+  includePrefix: '../',
+  title: subject.title,
+  basePath: basePath,
+  downloadUrlBase: basePath,
+  files: files,
+  folders: folders,
+  query: query,
+  error: error,
+  uploadLimits: uploadLimits,
+  pageTop: pageTop,
+  tabs: tabs,
+  h2: 'Материалы предмета',
+  emptyText: 'Материалов пока нет.',
+  emptySubtext: 'Загрузите рабочую программу, методические указания или другие материалы.',
+  inputId: 'docFileInput',
+  btnId: 'docFileBtn',
+  jsSrc: '/js/file-manager.js',
+  defaultFolderName: 'По умолчанию',
+  showInfoBox: true
+}) %>
+</div>
+<%- include('../../layout/footer') %>

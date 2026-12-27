@@ -1,0 +1,115 @@
+<%- include('../../layout/header', { title }) %>
+<div class="content-wrapper">
+  <%- include('../../shared/page-top', {
+    title: group.name,
+    subtitle: 'Группа #' + group.id,
+    back: { href: '/admin/groups', label: '← Назад к группам' },
+    actions: [
+      { href: '/admin/trash', label: 'Корзина', class: 'btn-ghost btn-sm' },
+      { href: '/admin', label: '← В админку' }
+    ]
+  }) %>
+
+  <%- include('../../shared/ui/info-box', { type: 'blue', how: true }) %>
+
+  <%# Сводка %>
+  <section class="card">
+    <div class="card-header"><h2>Сводка</h2></div>
+    <div class="stats-grid">
+      <a href="/admin/groups/<%= group.id %>?tab=students" class="stat-card is-link">
+        <div class="stat-label">Студентов</div>
+        <div class="stat-value"><%= group.students_count %></div>
+      </a>
+      <a href="/admin/teachers?has_groups=yes" class="stat-card is-link">
+        <div class="stat-label">Преподавателей</div>
+        <div class="stat-value"><%= group.teachers_count %></div>
+      </a>
+      <a href="/admin/subjects?group=<%= group.id %>" class="stat-card is-link">
+        <div class="stat-label">Предметов</div>
+        <div class="stat-value"><%= group.subjects_count %></div>
+      </a>
+      <a href="/admin/works?group=<%= group.id %>" class="stat-card is-link">
+        <div class="stat-label">Работ</div>
+        <div class="stat-value"><%= group.works_count %></div>
+      </a>
+      <a href="/admin/announcements?group=<%= group.id %>" class="stat-card is-link">
+        <div class="stat-label">Объявлений</div>
+        <div class="stat-value"><%= group.announcements_count %></div>
+      </a>
+    </div>
+  </section>
+
+  <%# Студенты %>
+  <section class="card">
+    <div class="card-header"><h2>Студенты (<%= students.length %>)</h2></div>
+    <form method="GET" action="/admin/groups/<%= group.id %>" class="inline-add-form">
+      <input type="search" name="q" value="<%= q %>" placeholder="Поиск по ФИО или логину"
+        maxlength="100" class="search-input-260">
+      <select name="sort">
+        <option value="name_asc" <%= sort === 'name_asc' ? 'selected' : '' %>>По ФИО (А→Я)</option>
+        <option value="name_desc" <%= sort === 'name_desc' ? 'selected' : '' %>>По ФИО (Я→А)</option>
+        <option value="date_desc" <%= sort === 'date_desc' ? 'selected' : '' %>>Сначала новые</option>
+        <option value="date_asc" <%= sort === 'date_asc' ? 'selected' : '' %>>Сначала старые</option>
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Найти</button>
+      <% if (q) { %>
+        <a href="/admin/groups/<%= group.id %>" class="btn btn-ghost btn-sm">Сбросить</a>
+      <% } %>
+    </form>
+
+    <% if (students.length === 0) { %>
+      <%- include('../../shared/ui/empty-state', {
+        primary: q ? 'Ничего не найдено.' : 'Студентов в группе пока нет.',
+        action: q ? { href: '/admin/groups/' + group.id, label: 'Сбросить поиск' } : null,
+        wrapper: false
+      }) %>
+    <% } else { %>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="th-50">ID</th>
+              <th>ФИО</th>
+              <th>Логин</th>
+              <th class="th-80">Работ</th>
+              <th class="th-100">Статус</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% students.forEach((s) => {
+              const isActive = s.status === 'active';
+              const isFinished = s.status === 'finished';
+            %>
+              <tr>
+                <td><%= s.id %></td>
+                <td>
+                  <a href="/admin/students/<%= s.id %>"><%= s.name %></a>
+                </td>
+                <td><%= s.login || '—' %></td>
+                <td><%= s.works_count %></td>
+                <td>
+                  <span class="status-badge <%= isActive ? 'status-success' : 'status-muted' %>">
+                    <%= isActive ? 'активен' : isFinished ? 'завершён' : 'отклонён' %>
+                  </span>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+      <%- include('../../shared/ui/paginator', {
+        page, pages, total,
+        urlFn: (p) => {
+          const parts = ['/admin/groups/' + group.id];
+          const params = [];
+          if (q) params.push('q=' + encodeURIComponent(q));
+          if (sort) params.push('sort=' + encodeURIComponent(sort));
+          if (p > 1) params.push('page=' + p);
+          if (params.length) parts.push(params.join('&'));
+          return parts.join('?');
+        }
+      }) %>
+    <% } %>
+  </section>
+</div>
+<%- include('../../layout/footer') %>
