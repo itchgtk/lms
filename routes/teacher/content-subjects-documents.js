@@ -109,6 +109,7 @@ router.post(
             stored_name: storedName,
             filename: name,
             filesize: file.size,
+            mime_type: file.mimetype || 'application/octet-stream',
             folder_id: folderId,
           });
           uploaded.push(name);

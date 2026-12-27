@@ -88,17 +88,23 @@ router.get(
     )).rows[0].c);
 
     const hasWorks = ['none', 'yes'].includes(req.query.has_works) ? req.query.has_works : '';
-    let studentsWhere = ' WHERE s.group_id = $2 AND u.deleted_at IS NULL';
-    const studentsParams = [tid, req.group.id];
+    const studentsParams = [req.group.id];
+    let studentsWhere = ' WHERE st.group_id = $1 AND u.deleted_at IS NULL';
     if (q) {
       const n = studentsParams.length + 1;
       studentsWhere += ` AND (u.full_name ILIKE $${n} OR u.login ILIKE $${n})`;
       studentsParams.push(`%${q}%`);
     }
     if (hasWorks === 'none') {
-      studentsWhere += ' AND NOT EXISTS (SELECT 1 FROM submissions sub JOIN students st2 ON st2.user_id = sub.student_id JOIN assignments a ON a.id = sub.assignment_id JOIN subjects sj ON sj.id = a.subject_id WHERE st2.group_id = $2 AND sj.created_by = $1 AND sub.deleted_at IS NULL)';
+      const n1 = studentsParams.length + 1;
+      const n2 = studentsParams.length + 2;
+      studentsWhere += ` AND NOT EXISTS (SELECT 1 FROM submissions sub JOIN students st2 ON st2.user_id = sub.student_id JOIN assignments a ON a.id = sub.assignment_id JOIN subjects sj ON sj.id = a.subject_id WHERE st2.group_id = $${n1} AND sj.created_by = $${n2} AND sub.deleted_at IS NULL)`;
+      studentsParams.push(req.group.id, tid);
     } else if (hasWorks === 'yes') {
-      studentsWhere += ' AND EXISTS (SELECT 1 FROM submissions sub JOIN students st2 ON st2.user_id = sub.student_id JOIN assignments a ON a.id = sub.assignment_id JOIN subjects sj ON sj.id = a.subject_id WHERE st2.group_id = $2 AND sj.created_by = $1 AND sub.deleted_at IS NULL)';
+      const n1 = studentsParams.length + 1;
+      const n2 = studentsParams.length + 2;
+      studentsWhere += ` AND EXISTS (SELECT 1 FROM submissions sub JOIN students st2 ON st2.user_id = sub.student_id JOIN assignments a ON a.id = sub.assignment_id JOIN subjects sj ON sj.id = a.subject_id WHERE st2.group_id = $${n1} AND sj.created_by = $${n2} AND sub.deleted_at IS NULL)`;
+      studentsParams.push(req.group.id, tid);
     }
     const sSort = normalizeSort(req.query.sort, ['name_asc', 'name_desc', 'date_desc', 'date_asc']);
     const sOrderBy = sSort === 'name_desc' ? 'u.full_name DESC, u.id DESC'
@@ -108,15 +114,15 @@ router.get(
     const students = req.isSubscribed
       ? (await db.query(
         `SELECT u.id, u.full_name AS name, u.login, u.created_at, u.must_change_password,
-                st.approved_at, st.rejection_reason, st.application_status AS status, NULL::text AS activation_code,
-                 (SELECT COUNT(*) FROM submissions sub
-                   JOIN students st2 ON st2.user_id = sub.student_id
-                   WHERE st2.group_id = $2 AND sub.student_id = u.id
-                     AND sub.deleted_at IS NULL) AS my_works_count
-         FROM users u
-         JOIN students st ON st.user_id = u.id
-         ${studentsWhere}
-         ORDER BY ${sOrderBy}`,
+                 st.approved_at, st.rejection_reason, st.application_status AS status, NULL::text AS activation_code,
+                  (SELECT COUNT(*) FROM submissions sub
+                    JOIN students st2 ON st2.user_id = sub.student_id
+                    WHERE st2.group_id = $1 AND sub.student_id = u.id
+                      AND sub.deleted_at IS NULL) AS my_works_count
+          FROM users u
+          JOIN students st ON st.user_id = u.id
+          ${studentsWhere}
+          ORDER BY ${sOrderBy}`,
         studentsParams
       )).rows
       : [];

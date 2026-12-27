@@ -12,13 +12,21 @@
   var fileBtn = document.getElementById('studentFileBtn')
     || document.getElementById('docFileBtn')
     || document.getElementById('teacherFileBtn');
+  console.log('[file-manager] fileInput:', !!fileInput, 'fileBtn:', !!fileBtn);
   if (fileInput && fileBtn) {
-    fileBtn.addEventListener('click', function () {
+    fileBtn.addEventListener('click', function (e) {
+      console.log('[file-manager] button clicked');
+      e.preventDefault();
+      e.stopPropagation();
       fileInput.click();
     });
     fileInput.addEventListener('change', function () {
+      console.log('[file-manager] files selected:', fileInput.files.length);
       if (fileInput.files.length > 0) {
-        fileInput.form.submit();
+        console.log('[file-manager] submitting form:', fileInput.form ? 'yes' : 'no');
+        if (fileInput.form) {
+          fileInput.form.submit();
+        }
       }
     });
   }

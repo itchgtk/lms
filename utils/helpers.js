@@ -51,12 +51,14 @@ function fixFilename(name) {
   const hasNonAscii = /[^\x00-\x7f]/.test(s);
   if (hasNonAscii) {
     try {
-      const buf = Buffer.from(s, 'latin1');
-      const utf8 = buf.toString('utf8');
-      // Если декодирование дало строку без замены (без \ufffd) — используем.
-      if (!utf8.includes('\ufffd')) {
+      const latin1Buf = Buffer.from(s, 'latin1');
+      const utf8 = latin1Buf.toString('utf8');
+      // Если декодирование дало строку без замены И результат содержит не-ASCII,
+      // значит это mojibake (UTF-8, интерпретированный как Latin-1) — используем восстановленную.
+      if (!utf8.includes('\ufffd') && /[^\x00-\x7f]/.test(utf8)) {
         s = utf8;
       }
+      // Иначе строка уже корректна (или mojibake не обнаружен).
     } catch {
       // Не удалось декодировать — оставляем как есть.
     }
